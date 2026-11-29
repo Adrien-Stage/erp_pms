@@ -33,7 +33,7 @@ class ModuleCatalog
      * passé par le sélecteur : tout est actif chez lui.
      */
     public const TOGGLE_KEYS = [
-        'restaurant', 'shop', 'housekeeping', 'technique', 'discussions',
+        'restaurant', 'shop', 'housekeeping', 'technique', 'rh', 'discussions',
         'analytics', 'ledger', 'api', 'website', 'grc',
     ];
 
@@ -569,6 +569,29 @@ class ModuleCatalog
                 'tips' => [
                     'S\'ajoute à la comptabilité de caisse sans la remplacer : l\'une répond au quotidien de la réception, l\'autre à l\'obligation légale et au pilotage.',
                     'Tout le monde n\'a pas besoin d\'un grand livre — module à réserver aux établissements réellement suivis par un comptable.',
+                ],
+            ],
+
+            'rh' => [
+                'label'   => 'Ressources Humaines (RH)',
+                'tagline' => 'Dossiers salariés, périodes d\'emploi, contrats, pièces privées et portail salarié.',
+                'icon'    => 'users',
+                'accent'  => 'purple',
+                'type'    => 'optionnel',
+                'key'     => 'rh',
+                'entry'   => 'Ressources Humaines › Dossiers salariés',
+                'roles'   => ['rh_manager', 'manager', 'controller'],
+                'screens' => [
+                    ['label' => 'Dossiers salariés', 'path' => '/rh/dossiers', 'desc' => 'Fiches salariés, matricules uniques, statuts et affectations.'],
+                    ['label' => 'Mon dossier (Portail)', 'path' => '/rh/mon-dossier', 'desc' => 'Espace salarié : mes informations, périodes et contrats visibles.'],
+                ],
+                'guide' => [
+                    ['title' => 'Ouvrir un dossier salarié', 'body' => 'Créez la fiche avec un matricule unique par hôtel, le poste et le service, avec ou sans compte Wetchah rattaché.'],
+                    ['title' => 'Suivre les périodes et contrats', 'body' => 'Enregistrez chaque période d\'emploi (embauche, sortie, réembauche) et les contrats avec leur date d\'effet.'],
+                    ['title' => 'Classer les pièces privées', 'body' => 'Déposez contrats et justificatifs par type, date et version sur le stockage privé ; les téléchargements sont journalisés.'],
+                ],
+                'tips' => [
+                    'Un employé sans compte Wetchah (entretien, sécurité, plonge) dispose d\'un dossier RH complet sans licence d\'accès.',
                 ],
             ],
 
