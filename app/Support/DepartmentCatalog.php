@@ -35,7 +35,7 @@ class DepartmentCatalog
                 'default_modules' => [
                     'hebergement', 'reservations', 'clients', 'housekeeping',
                     'restaurant', 'shop', 'economat', 'comptabilite',
-                    'analytics', 'parametres', 'utilisateurs',
+                    'analytics', 'parametres', 'utilisateurs', 'rh',
                     'discussions', 'ai', 'website', 'grc',
                 ],
             ],
@@ -89,7 +89,7 @@ class DepartmentCatalog
                 'accent'      => 'purple',
                 'sort_order'  => 5,
                 'default_modules' => [
-                    'utilisateurs', 'grc', 'discussions',
+                    'rh', 'utilisateurs', 'grc', 'discussions',
                 ],
             ],
 
