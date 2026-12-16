@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\AdminAuditController;
+use App\Http\Controllers\BusinessInterpellationController;
 use App\Http\Controllers\ModuleCatalogController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\SiteEditorController;
@@ -194,6 +195,7 @@ Route::middleware(['auth', 'role:owner'])->prefix('business')->name('business.')
     Route::get('/clients', [AdminAuditController::class, 'businessDashboard'])->name('clients');
     Route::get('/employees', [AdminAuditController::class, 'businessDashboard'])->name('employees');
     Route::get('/revenue', [AdminAuditController::class, 'businessDashboard'])->name('revenue');
+    Route::get('/control', [AdminAuditController::class, 'businessDashboard'])->name('control');
 
     // Données consolidées de la vue d'ensemble 360° (AJAX)
     Route::get('/overview/data', [AdminAuditController::class, 'businessOverviewData'])->name('overview.data');
@@ -202,6 +204,13 @@ Route::middleware(['auth', 'role:owner'])->prefix('business')->name('business.')
     Route::get('/clients/data', [AdminAuditController::class, 'businessClientsData'])->name('clients.data');
     Route::get('/employees/data', [AdminAuditController::class, 'businessEmployeesData'])->name('employees.data');
     Route::get('/report/data', [AdminAuditController::class, 'businessReportData'])->name('report.data');
+    Route::get('/control/data', [AdminAuditController::class, 'businessControlData'])->name('control.data');
     Route::get('/report/export/excel', [AdminAuditController::class, 'businessReportExcel'])->name('report.excel');
     Route::get('/report/export/pdf', [AdminAuditController::class, 'businessReportPdf'])->name('report.pdf');
+
+    // Journal interne propriétaire (constats, interpellations & propositions d'ajustement)
+    Route::get('/interpellations', [BusinessInterpellationController::class, 'index'])->name('interpellations.index');
+    Route::post('/interpellations', [BusinessInterpellationController::class, 'store'])->name('interpellations.store');
+    Route::patch('/interpellations/{interpellation}', [BusinessInterpellationController::class, 'update'])->name('interpellations.update');
+    Route::delete('/interpellations/{interpellation}', [BusinessInterpellationController::class, 'destroy'])->name('interpellations.destroy');
 });

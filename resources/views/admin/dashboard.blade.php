@@ -100,8 +100,14 @@
             'revenue' => [
                 'label' => 'Rapport',
                 'title' => 'Rapports & audit financier',
-                'description' => 'Encaissements, dépenses, audit de caisse et export de rapports financiers complets.',
+                'description' => 'Encaissements, dépenses, caisses, créances et dettes.',
                 'items' => ['Encaissements', 'Dépenses', 'Audit de caisse', 'Export Excel / PDF'],
+            ],
+            'control' => [
+                'label' => 'Contrôle & Interpellations',
+                'title' => 'Contrôle & Interpellations',
+                'description' => 'Anomalies détaillées et journal interne propriétaire.',
+                'items' => ['Écarts de caisse', 'Gratuités & Annulations', 'Créances & Dettes', 'Journal'],
             ],
         ];
     }
@@ -119,6 +125,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Wetchah ERP — Administration</title>
@@ -1051,24 +1058,31 @@
                 </div>
             </div>
         @elseif($activeTab === 'dashboard' && $isOwner)
-            {{-- ================= VUE D'ENSEMBLE 360° (BUSINESS) ================= --}}
+            {{-- ================= VUE D'ENSEMBLE 360° (BUSINESS COMPACT & EXACT) ================= --}}
             <div class="mt-2"
                  x-data="{
                     period: 'month',
+                    customFrom: '{{ now()->startOfMonth()->toDateString() }}',
+                    customTo: '{{ now()->toDateString() }}',
                     loading: true,
                     data: null,
                     chart: null,
                     chartLoading: false,
-                    periods: { today: 'Aujourd\'hui', week: 'Cette semaine', month: 'Ce mois', year: 'Cette année' },
+                    periods: { today: 'Aujourd\'hui', week: 'Semaine', month: 'Mois', year: 'Année' },
                     fmt(cents) {
-                        const v = Math.round((cents || 0) / 100);
-                        return new Intl.NumberFormat('fr-FR').format(v);
+                        const v = (cents || 0) / 100;
+                        const hasCents = Math.abs((cents || 0) % 100) > 0;
+                        return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: hasCents ? 2 : 0, maximumFractionDigits: 2 }).format(v);
                     },
                     async load() {
                         this.loading = true;
                         try {
                             const url = new URL('{{ route('business.overview.data') }}', window.location.origin);
                             url.searchParams.set('period', this.period);
+                            if (this.period === 'custom') {
+                                url.searchParams.set('from', this.customFrom);
+                                url.searchParams.set('to', this.customTo);
+                            }
                             const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
                             this.data = await r.json();
                         } catch (e) { this.data = null; }
@@ -1080,6 +1094,10 @@
                         try {
                             const url = new URL('{{ route('business.revenue.data') }}', window.location.origin);
                             url.searchParams.set('period', this.period);
+                            if (this.period === 'custom') {
+                                url.searchParams.set('from', this.customFrom);
+                                url.searchParams.set('to', this.customTo);
+                            }
                             const r = await fetch(url, { headers: { 'Accept': 'application/json' } });
                             this.chart = await r.json();
                         } catch (e) { this.chart = null; }
@@ -1090,7 +1108,6 @@
                         if (!t) return 'text-slate-400';
                         return t.direction === 'up' ? 'text-emerald-600' : (t.direction === 'down' ? 'text-red-600' : 'text-slate-400');
                     },
-                    // Génère le tracé SVG (aire) d'une série de valeurs.
                     areaPath(values, w, h) {
                         if (!values || values.length === 0) return '';
                         const max = Math.max(...values, 1);
@@ -1109,276 +1126,224 @@
                         const n = (this.chart.labels || []).length;
                         const out = [];
                         for (let i = 0; i < n; i++) {
-                            out.push((this.chart.hotel[i]||0) + (this.chart.restaurant[i]||0) + (this.chart.shop[i]||0));
+                            out.push((this.chart.hotel[i]||0) + (this.chart.restaurant[i]||0) + (this.chart.shop[i]||0) + (this.chart.banquet?.[i]||0));
                         }
                         return out;
+                    },
+                    interpellate(payload) {
+                        window.openInterpellationModal({
+                            ...payload,
+                            period_label: this.data?.range_label || this.period,
+                        });
                     }
                  }" x-init="load()">
 
-                {{-- En-tête + sélecteur de période --}}
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                    <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Vue d'ensemble</h1>
-                        <p class="text-xs text-slate-500 mt-1">Le pouls de votre business, tous établissements réunis — en direct.</p>
+                {{-- En-tête compact + sélecteur de période + plage personnalisée --}}
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
+                    <div class="flex items-center gap-3">
+                        <h1 class="text-xl font-extrabold tracking-tight text-slate-800">Vue d'ensemble</h1>
+                        <template x-if="data?.range_label">
+                            <span class="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded" x-text="data.range_label"></span>
+                        </template>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                             <template x-for="(label, key) in periods" :key="key">
                                 <button type="button" @click="setPeriod(key)"
-                                        class="px-3 py-1.5 text-xs font-semibold rounded-md transition"
+                                        class="px-2.5 py-1 text-xs font-semibold rounded-md transition"
                                         :class="period === key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
                                         x-text="label"></button>
                             </template>
                         </div>
+                        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs">
+                            <input type="date" x-model="customFrom" class="border-0 p-0 text-xs focus:ring-0">
+                            <span class="text-slate-400">→</span>
+                            <input type="date" x-model="customTo" class="border-0 p-0 text-xs focus:ring-0">
+                            <button type="button" @click="setPeriod('custom')" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">OK</button>
+                        </div>
                         <button type="button" @click="load()" :disabled="loading"
-                                class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer" title="Actualiser">
+                                class="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50" title="Actualiser">
                             <svg class="h-4 w-4" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                         </button>
                     </div>
                 </div>
 
-                {{-- Chargement --}}
-                <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <template x-for="i in 4" :key="i"><div class="h-28 rounded-xl bg-slate-100 animate-pulse"></div></template>
+                <div x-show="loading && !data" class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-5">
+                    <template x-for="i in 6" :key="i"><div class="h-20 rounded-xl bg-slate-100 animate-pulse"></div></template>
                 </div>
 
                 <template x-if="data">
                     <div>
-                        {{-- Bandeau établissements injoignables --}}
                         <template x-if="data.unreachable && data.unreachable.length > 0">
-                            <div class="mb-5 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-800 flex items-center gap-2">
-                                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
-                                <span>Données indisponibles pour : <span class="font-semibold" x-text="data.unreachable.join(', ')"></span>. Ces établissements sont peut-être hors ligne.</span>
+                            <div class="mb-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-xs text-amber-800">
+                                Hors ligne : <span class="font-bold" x-text="data.unreachable.join(', ')"></span>
                             </div>
                         </template>
 
-                        {{-- KPI HÉROS --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                            {{-- Revenu total --}}
-                            <div class="rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Revenu total</p>
-                                    <svg class="h-5 w-5 text-indigo-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                </div>
-                                <p class="text-3xl font-extrabold mt-2 leading-none"><span x-text="fmt(data.totals.revenue.total)"></span> <span class="text-sm font-semibold text-indigo-200" x-text="data.currency"></span></p>
-                                <div class="mt-2 flex items-center gap-1.5 text-xs" x-show="data.revenue_trend">
-                                    <template x-if="data.revenue_trend.direction === 'up'"><svg class="h-3.5 w-3.5 text-emerald-300" fill="currentColor" viewBox="0 0 20 20"><path d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z"/></svg></template>
-                                    <template x-if="data.revenue_trend.direction === 'down'"><svg class="h-3.5 w-3.5 text-red-300" fill="currentColor" viewBox="0 0 20 20"><path d="M12 13a1 1 0 100 2h5a1 1 0 001-1v-5a1 1 0 10-2 0v2.586l-4.293-4.293a1 1 0 00-1.414 0L8 9.586 3.707 5.293a1 1 0 00-1.414 1.414l5 5a1 1 0 001.414 0L11 9.414 14.586 13H12z"/></svg></template>
-                                    <span class="font-semibold text-indigo-100"><span x-text="data.revenue_trend.pct"></span>% vs période précédente</span>
-                                </div>
+                        {{-- 6 KPI Exécutifs exacts --}}
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+                            <div class="rounded-xl bg-indigo-600 text-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-indigo-100">CA exact</p>
+                                <p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.totals.revenue.total)"></p>
+                                <p class="text-[10px] text-indigo-100 mt-1" x-show="data.revenue_trend">
+                                    <span x-text="data.revenue_trend.direction==='up'?'▲ +':(data.revenue_trend.direction==='down'?'▼ -':'= ')"></span>
+                                    <span x-text="data.revenue_trend.pct + '%'"></span>
+                                </p>
                             </div>
-
-                            {{-- Occupation --}}
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Taux d'occupation</p>
-                                    <div class="rounded-lg bg-emerald-50 p-1.5"><svg class="h-4 w-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" /></svg></div>
-                                </div>
-                                <p class="text-3xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="data.occupancy_rate"></span><span class="text-lg text-slate-400">%</span></p>
-                                <p class="text-[11px] text-slate-400 mt-2"><span x-text="data.totals.rooms_occupied"></span> / <span x-text="data.totals.rooms_total"></span> chambres occupées</p>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-slate-400">Dépenses / Net</p>
+                                <p class="text-xl font-extrabold font-mono mt-1" :class="data.totals.net >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="fmt(data.totals.net)"></p>
+                                <p class="text-[10px] text-amber-700 mt-1 font-mono">Sorties : <span x-text="fmt(data.totals.expenses)"></span></p>
                             </div>
-
-                            {{-- Réservations --}}
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Réservations</p>
-                                    <div class="rounded-lg bg-amber-50 p-1.5"><svg class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg></div>
-                                </div>
-                                <p class="text-3xl font-extrabold text-slate-800 mt-2 leading-none" x-text="data.totals.bookings"></p>
-                                <p class="text-[11px] text-slate-400 mt-2">sur la période</p>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                                    Trésorerie
+                                    <x-kpi-legend label="Trésorerie comptable" description="Soldes cumulés des comptes de classe 5 (Banques, Caisses, Mobile Money)." />
+                                </p>
+                                <p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.treasury_total)"></p>
+                                <p class="text-[10px] text-slate-400 mt-1" x-text="data.currency"></p>
                             </div>
-
-                            {{-- Personnel --}}
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Personnel</p>
-                                    <div class="rounded-lg bg-violet-50 p-1.5"><svg class="h-4 w-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg></div>
-                                </div>
-                                <p class="text-3xl font-extrabold text-slate-800 mt-2 leading-none" x-text="data.totals.staff"></p>
-                                <p class="text-[11px] text-slate-400 mt-2"><span x-text="data.count_reachable"></span> / <span x-text="data.count_total"></span> établissement(s) en ligne</p>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                                    TO / RevPAR
+                                    <x-kpi-legend label="TO, ADR & RevPAR" description="TO = % nuitées vendues sur le parc vendable. ADR = tarif moyen vendu. RevPAR = CA hébergement / chambres vendables." />
+                                </p>
+                                <p class="text-xl font-extrabold text-slate-800 mt-1"><span x-text="data.occupancy_rate"></span>%</p>
+                                <p class="text-[10px] text-slate-500 mt-1 font-mono">RevPAR <span x-text="fmt(data.totals.revpar)"></span> · ADR <span x-text="fmt(data.totals.adr)"></span></p>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                                    Créances / Dettes
+                                    <x-kpi-legend label="Créances & Dettes" description="Factures clients restant dues vs factures fournisseurs validées restant à payer." />
+                                </p>
+                                <p class="text-sm font-extrabold font-mono text-red-600 mt-1" x-text="fmt(data.totals.receivables_due) + ' dû'"></p>
+                                <p class="text-[11px] font-mono text-amber-700 mt-1" x-text="fmt(data.totals.payables_due) + ' fourn.'"></p>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                                    Écart de caisse
+                                    <x-kpi-legend label="Écart théorique" description="Différence cumulée entre le montant déclaré par les caissiers et le solde théorique calculé." />
+                                </p>
+                                <p class="text-xl font-extrabold font-mono mt-1" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : (data.totals.cash_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(data.totals.cash_discrepancy)"></p>
+                                <p class="text-[10px] text-slate-400 mt-1"><span x-text="data.count_reachable + '/' + data.count_total"></span> en ligne</p>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-                            {{-- Graphe d'évolution du revenu --}}
+                        {{-- Situation détaillée par établissement (tableau exécutif immédiat) --}}
+                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-5">
+                            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-slate-800">Situation par établissement</h3>
+                                <a href="{{ route('business.control') }}" class="text-xs font-bold text-indigo-600 hover:underline">Contrôle & Interpellations →</a>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs">
+                                    <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-4 py-2.5 text-left">Établissement</th>
+                                            <th class="px-3 py-2.5 text-right">CA exact</th>
+                                            <th class="px-3 py-2.5 text-right">Dépenses</th>
+                                            <th class="px-3 py-2.5 text-right">Net</th>
+                                            <th class="px-3 py-2.5 text-right">TO / RevPAR</th>
+                                            <th class="px-3 py-2.5 text-right">Trésorerie</th>
+                                            <th class="px-3 py-2.5 text-right">Créances</th>
+                                            <th class="px-3 py-2.5 text-right">Écart caisse</th>
+                                            <th class="px-3 py-2.5 text-center">Alertes</th>
+                                            <th class="px-4 py-2.5 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <template x-for="e in data.establishments" :key="e.id">
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="px-4 py-2.5">
+                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="font-bold text-indigo-700 hover:underline" x-text="e.name"></a>
+                                                    <template x-if="!e.reachable"><span class="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600">HORS LIGNE</span></template>
+                                                </td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-800" x-text="e.reachable ? fmt(e.revenue) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono text-amber-700" x-text="e.reachable ? fmt(e.expenses) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold" :class="(e.net||0) >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="e.reachable ? fmt(e.net) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono text-slate-600" x-text="e.reachable ? (e.occupancy + '% · ' + fmt(e.revpar)) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono text-slate-700" x-text="e.reachable ? fmt(e.treasury_total) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono" :class="(e.receivables_due||0) > 0 ? 'text-red-600 font-bold' : 'text-slate-500'" x-text="e.reachable ? fmt(e.receivables_due) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold" :class="(e.cash_gap||0) < 0 ? 'text-red-600' : ((e.cash_gap||0) > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="e.reachable ? fmt(e.cash_gap) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    <template x-if="e.reachable && e.alerts > 0"><span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold" x-text="e.alerts"></span></template>
+                                                    <template x-if="e.reachable && e.alerts === 0"><span class="text-emerald-600 font-bold">✓</span></template>
+                                                </td>
+                                                <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="text-[11px] font-semibold text-slate-600 hover:text-indigo-700 mr-2">Détails</a>
+                                                    <button x-show="e.reachable" type="button"
+                                                            @click="interpellate({ tenant_id: e.id, category: 'general', metric_label: 'Résultat net', captured_amount: e.net, title: 'Point direction — ' + e.name })"
+                                                            class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100">
+                                                        Interpeller
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                            {{-- Graphe & Répartition --}}
                             <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                    <div>
-                                        <h3 class="text-sm font-bold text-slate-800">Évolution du chiffre d'affaires</h3>
-                                        <p class="text-[10px] text-slate-400 mt-0.5">Tous établissements et pôles confondus</p>
-                                    </div>
-                                    <div class="flex items-center gap-3 text-[10px] text-slate-500">
-                                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Hôtel</span>
-                                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Restaurant</span>
-                                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Boutique</span>
+                                <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-slate-800">Évolution CA</h3>
+                                    <div class="flex items-center gap-3 text-[11px] font-mono text-slate-600">
+                                        <span>Hôtel: <strong x-text="fmt(data.totals.revenue.hotel)"></strong></span>
+                                        <span>Resto: <strong x-text="fmt(data.totals.revenue.restaurant)"></strong></span>
+                                        <span>Boutique: <strong x-text="fmt(data.totals.revenue.shop)"></strong></span>
+                                        <span>Banquets: <strong x-text="fmt(data.totals.revenue.banquet || 0)"></strong></span>
                                     </div>
                                 </div>
                                 <div class="p-5">
                                     <template x-if="chart && chartTotals.length > 0 && chartTotals.some(v => v > 0)">
                                         <div>
-                                            <svg viewBox="0 0 600 180" class="w-full h-44" preserveAspectRatio="none">
-                                                <defs>
-                                                    <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="0%" stop-color="#6366f1" stop-opacity="0.25"/>
-                                                        <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
-                                                    </linearGradient>
-                                                </defs>
-                                                <path :d="areaPath(chartTotals, 600, 180)" fill="url(#revGrad)"></path>
-                                                <path :d="linePath(chartTotals, 600, 180)" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"></path>
+                                            <svg viewBox="0 0 600 170" class="w-full h-40" preserveAspectRatio="none">
+                                                <defs><linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.25"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>
+                                                <path :d="areaPath(chartTotals, 600, 170)" fill="url(#revGrad)"></path>
+                                                <path :d="linePath(chartTotals, 600, 170)" fill="none" stroke="#6366f1" stroke-width="2.5"></path>
                                             </svg>
-                                            <div class="flex justify-between text-[9px] text-slate-400 mt-1.5">
+                                            <div class="flex justify-between text-[9px] text-slate-400 mt-1">
                                                 <span x-text="chart.labels[0] ?? ''"></span>
-                                                <span x-text="chart.labels[Math.floor(chart.labels.length/2)] ?? ''"></span>
                                                 <span x-text="chart.labels[chart.labels.length-1] ?? ''"></span>
                                             </div>
                                         </div>
                                     </template>
                                     <template x-if="chart && (chartTotals.length === 0 || !chartTotals.some(v => v > 0))">
-                                        <div class="h-44 flex items-center justify-center text-xs text-slate-400">Aucun revenu enregistré sur cette période.</div>
+                                        <div class="h-40 flex items-center justify-center text-xs text-slate-400">Aucun revenu.</div>
                                     </template>
-                                    <div x-show="chartLoading && !chart" class="h-44 rounded-lg bg-slate-50 animate-pulse"></div>
                                 </div>
                             </div>
 
-                            {{-- Répartition par pôle --}}
-                            <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">Répartition du revenu</h3>
+                            {{-- Alertes actionnables --}}
+                            <div class="rounded-xl border shadow-sm overflow-hidden bg-white" :class="data.alerts.length > 0 ? 'border-red-200' : 'border-slate-200'">
+                                <div class="px-5 py-3 border-b flex items-center justify-between" :class="data.alerts.length > 0 ? 'border-red-100 bg-red-50/50' : 'border-slate-100'">
+                                    <h3 class="text-sm font-bold text-slate-800">Alertes détectées</h3>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="data.alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'" x-text="data.alerts.length"></span>
                                 </div>
-                                <div class="p-5 space-y-4">
-                                    @php
-                                        $poles = [
-                                            ['key' => 'hotel', 'label' => 'Hôtel', 'color' => 'bg-indigo-500'],
-                                            ['key' => 'restaurant', 'label' => 'Restaurant', 'color' => 'bg-amber-500'],
-                                            ['key' => 'shop', 'label' => 'Boutique', 'color' => 'bg-emerald-500'],
-                                        ];
-                                    @endphp
-                                    @foreach($poles as $pole)
-                                        <div>
-                                            <div class="flex items-center justify-between text-xs mb-1">
-                                                <span class="font-semibold text-slate-600">{{ $pole['label'] }}</span>
-                                                <span class="font-bold text-slate-800"><span x-text="fmt(data.totals.revenue.{{ $pole['key'] }})"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span>
-                                            </div>
-                                            <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
-                                                <div class="h-full {{ $pole['color'] }} rounded-full transition-all"
-                                                     :style="`width: ${data.totals.revenue.total > 0 ? (data.totals.revenue.{{ $pole['key'] }} / data.totals.revenue.total * 100) : 0}%`"></div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                    {{-- Écart de caisse consolidé --}}
-                                    <div class="pt-3 border-t border-slate-100">
-                                        <div class="flex items-center justify-between text-xs">
-                                            <span class="font-semibold text-slate-600">Écart de caisse</span>
-                                            <span class="font-bold" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : (data.totals.cash_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')">
-                                                <span x-text="fmt(data.totals.cash_discrepancy)"></span> <span class="text-[10px]" x-text="data.currency"></span>
-                                            </span>
-                                        </div>
-                                        <p class="text-[10px] text-slate-400 mt-1">Différence déclaré vs théorique, toutes caisses</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                            {{-- Classement des établissements --}}
-                            <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">Performance par établissement</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Classés par revenu — repérez d'un coup d'œil qui performe et qui décroche</p>
-                                </div>
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-xs">
-                                        <thead>
-                                            <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                                                <th class="px-5 py-3">Établissement</th>
-                                                <th class="px-3 py-3 text-right">Revenu</th>
-                                                <th class="px-3 py-3 text-right">Tendance</th>
-                                                <th class="px-3 py-3 text-right">Occup.</th>
-                                                <th class="px-3 py-3 text-center">Alertes</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-50">
-                                            <template x-for="e in data.establishments" :key="e.id">
-                                                <tr class="hover:bg-slate-50/60 transition">
-                                                    <td class="px-5 py-3">
-                                                        <span class="font-bold text-slate-800" x-text="e.name"></span>
-                                                        <template x-if="!e.reachable"><span class="ml-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 uppercase">Hors ligne</span></template>
-                                                    </td>
-                                                    <td class="px-3 py-3 text-right font-bold text-slate-800">
-                                                        <template x-if="e.reachable"><span><span x-text="fmt(e.revenue)"></span></span></template>
-                                                        <template x-if="!e.reachable"><span class="text-slate-300">—</span></template>
-                                                    </td>
-                                                    <td class="px-3 py-3 text-right">
-                                                        <template x-if="e.reachable && e.revenue_trend">
-                                                            <span class="inline-flex items-center gap-0.5 font-semibold" :class="trendClass(e.revenue_trend)">
-                                                                <span x-text="e.revenue_trend.direction === 'up' ? '▲' : (e.revenue_trend.direction === 'down' ? '▼' : '–')"></span>
-                                                                <span x-text="e.revenue_trend.pct + '%'"></span>
-                                                            </span>
-                                                        </template>
-                                                        <template x-if="!e.reachable"><span class="text-slate-300">—</span></template>
-                                                    </td>
-                                                    <td class="px-3 py-3 text-right text-slate-600">
-                                                        <template x-if="e.reachable"><span x-text="e.occupancy + '%'"></span></template>
-                                                        <template x-if="!e.reachable"><span class="text-slate-300">—</span></template>
-                                                    </td>
-                                                    <td class="px-3 py-3 text-center">
-                                                        <template x-if="e.reachable && e.alerts > 0"><span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold" x-text="e.alerts"></span></template>
-                                                        <template x-if="e.reachable && e.alerts === 0"><span class="text-emerald-500">✓</span></template>
-                                                        <template x-if="!e.reachable"><span class="text-slate-300">—</span></template>
-                                                    </td>
-                                                </tr>
-                                            </template>
-                                            <template x-if="data.establishments.length === 0">
-                                                <tr><td colspan="5" class="px-5 py-10 text-center text-slate-400">Aucun établissement provisionné.</td></tr>
-                                            </template>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {{-- Centre d'alertes --}}
-                            <div class="rounded-xl border shadow-sm overflow-hidden"
-                                 :class="data.alerts.length > 0 ? 'border-red-200 bg-white' : 'border-slate-200 bg-white'">
-                                <div class="px-5 py-4 border-b flex items-center gap-2"
-                                     :class="data.alerts.length > 0 ? 'border-red-100 bg-red-50/50' : 'border-slate-100'">
-                                    <svg class="h-4 w-4" :class="data.alerts.length > 0 ? 'text-red-600' : 'text-emerald-600'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-                                    <h3 class="text-sm font-bold text-slate-800">Alertes</h3>
-                                    <span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                          :class="data.alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'"
-                                          x-text="data.alerts.length"></span>
-                                </div>
-                                <div class="max-h-[360px] overflow-y-auto divide-y divide-slate-50">
+                                <div class="max-h-[280px] overflow-y-auto divide-y divide-slate-100">
                                     <template x-for="(a, idx) in data.alerts" :key="idx">
-                                        <div class="px-5 py-3">
-                                            <div class="flex items-start gap-2">
-                                                <span class="mt-0.5 h-2 w-2 rounded-full shrink-0" :class="a.severity === 'high' ? 'bg-red-500' : (a.severity === 'medium' ? 'bg-amber-500' : 'bg-slate-300')"></span>
-                                                <div class="min-w-0">
-                                                    <p class="text-xs font-semibold text-slate-800" x-text="a.title"></p>
-                                                    <p class="text-[11px] text-slate-500 leading-snug mt-0.5" x-text="a.message"></p>
-                                                    <p class="text-[10px] text-slate-400 mt-1"><span class="font-semibold" x-text="a.establishment"></span> · <span x-text="a.at"></span></p>
-                                                </div>
+                                        <div class="px-4 py-2.5 flex items-start justify-between gap-2 text-xs">
+                                            <div class="min-w-0">
+                                                <p class="font-bold text-slate-800"><span x-text="a.establishment"></span> · <span x-text="a.title"></span></p>
+                                                <p class="text-[11px] text-slate-500 mt-0.5" x-text="a.message"></p>
                                             </div>
+                                            <button type="button"
+                                                    @click="interpellate({ tenant_id: a.tenant_id, director_name: a.director || '', category: a.category || 'general', captured_amount: a.amount ?? null, title: a.title, note: a.message })"
+                                                    class="shrink-0 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100">
+                                                Interpeller
+                                            </button>
                                         </div>
                                     </template>
                                     <template x-if="data.alerts.length === 0">
-                                        <div class="px-5 py-10 text-center">
-                                            <svg class="h-8 w-8 text-emerald-400 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                            <p class="text-xs text-slate-500 font-medium">Tout est sous contrôle</p>
-                                            <p class="text-[10px] text-slate-400 mt-0.5">Aucune anomalie détectée sur la période.</p>
-                                        </div>
+                                        <div class="p-8 text-center text-xs text-slate-400">Aucune anomalie détectée.</div>
                                     </template>
                                 </div>
                             </div>
                         </div>
-
-                        <p class="text-[10px] text-slate-400 mt-4 text-right">Dernière actualisation : <span x-text="data.generated_at"></span></p>
                     </div>
                 </template>
-
-                {{-- Échec --}}
-                <div x-show="!loading && !data" x-cloak class="rounded-lg border border-red-200 bg-red-50 p-5 text-xs font-bold text-red-700">
-                    Impossible de charger votre tableau de bord. Réessayez dans un instant.
-                </div>
             </div>
 
         @elseif($activeTab === 'analytics' && $isOwner)
@@ -1389,7 +1354,11 @@
                     sortBy: 'revenue',
                     periods: { today:'Aujourd\'hui', week:'Semaine', month:'Mois', year:'Année' },
                     palette: ['#6366f1','#f59e0b','#10b981','#ef4444','#0ea5e9','#8b5cf6','#f97316','#14b8a6'],
-                    fmt(c) { return new Intl.NumberFormat('fr-FR').format(Math.round((c||0)/100)); },
+                    fmt(c) {
+                        const v = (c || 0) / 100;
+                        const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
+                        return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: 2 }).format(v);
+                    },
                     async load() {
                         this.loading = true;
                         try {
@@ -1648,7 +1617,11 @@
                         occasionnels: { label:'Occasionnels', color:'#cbd5e1', hint:'Passage unique et ancien' },
                     },
                     contColor: { 'Afrique':'#4f46e5','Europe':'#0ea5e9','Amériques':'#16a34a','Asie':'#f59e0b','Océanie':'#ec4899','Inconnu':'#94a3b8' },
-                    fmt(c) { return new Intl.NumberFormat('fr-FR').format(Math.round((c||0)/100)); },
+                    fmt(c) {
+                        const v = (c || 0) / 100;
+                        const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
+                        return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: 2 }).format(v);
+                    },
                     fmtShort(c) {
                         const v = (c||0)/100;
                         if (v >= 1000000) return (v/1000000).toFixed(2).replace('.',',') + ' M';
@@ -2101,18 +2074,33 @@
                 <div x-show="!loading && !data" x-cloak class="rounded-lg border border-red-200 bg-red-50 p-5 text-xs font-bold text-red-700">Impossible de charger la liste des employés. Réessayez.</div>
             </div>
 
+        @elseif($activeTab === 'control' && $isOwner)
+            @include('admin.business.partials.control-tab')
+
         @elseif($activeTab === 'revenue' && $isOwner)
-            {{-- ================= RAPPORT & AUDIT FINANCIER ================= --}}
+            {{-- ================= RAPPORT & AUDIT FINANCIER EXACT ================= --}}
             <div class="mt-2"
                  x-data="{
-                    period: 'month', loading: true, data: null,
+                    period: 'month',
+                    customFrom: '{{ now()->startOfMonth()->toDateString() }}',
+                    customTo: '{{ now()->toDateString() }}',
+                    loading: true,
+                    data: null,
                     periods: { today:'Aujourd\'hui', week:'Semaine', month:'Mois', year:'Année' },
-                    fmt(c) { return new Intl.NumberFormat('fr-FR').format(Math.round((c||0)/100)); },
+                    fmt(c) {
+                        const v = (c || 0) / 100;
+                        const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
+                        return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: 2 }).format(v);
+                    },
                     async load() {
                         this.loading = true;
                         try {
                             const url = new URL('{{ route('business.report.data') }}', window.location.origin);
                             url.searchParams.set('period', this.period);
+                            if (this.period === 'custom') {
+                                url.searchParams.set('from', this.customFrom);
+                                url.searchParams.set('to', this.customTo);
+                            }
                             const r = await fetch(url, { headers: { 'Accept':'application/json' } });
                             this.data = await r.json();
                         } catch(e) { this.data = null; }
@@ -2121,119 +2109,100 @@
                     exportUrl(fmt) {
                         const u = new URL('{{ url('business/report/export') }}/' + fmt, window.location.origin);
                         u.searchParams.set('period', this.period);
+                        if (this.period === 'custom') {
+                            u.searchParams.set('from', this.customFrom);
+                            u.searchParams.set('to', this.customTo);
+                        }
                         return u.toString();
                     },
                     methodLabel(m) { return (m||'').replace('_',' ').replace(/\b\w/g, c => c.toUpperCase()); },
-                    get methodMax() { return this.data ? Math.max(...this.data.payment_methods.map(m=>m.total), 1) : 1; }
+                    get methodMax() { return this.data ? Math.max(...this.data.payment_methods.map(m=>m.total), 1) : 1; },
+                    interpellate(payload) {
+                        window.openInterpellationModal({ ...payload, period_label: this.data?.range_label || this.period });
+                    }
                  }" x-init="load()">
 
-                {{-- En-tête + période + exports --}}
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
-                    <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Rapport financier</h1>
-                        <p class="text-xs text-slate-500 mt-1">Encaissements, dépenses, audit de caisse — et export de rapports complets.</p>
+                {{-- En-tête compact + période + plage + exports --}}
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
+                    <div class="flex items-center gap-3">
+                        <h1 class="text-xl font-extrabold tracking-tight text-slate-800">Rapport financier exact</h1>
+                        <template x-if="data?.range_label"><span class="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded" x-text="data.range_label"></span></template>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                             <template x-for="(label,key) in periods" :key="key">
-                                <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
+                                <button type="button" @click="period=key; load()" class="px-2.5 py-1 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
                             </template>
                         </div>
-                        <a :href="exportUrl('excel')" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-9 4.5V6.75A2.25 2.25 0 015.25 4.5h13.5A2.25 2.25 0 0121 6.75v10.5A2.25 2.25 0 0118.75 19.5H5.25A2.25 2.25 0 013 17.25z" /></svg>
-                            Excel
-                        </a>
-                        <a :href="exportUrl('pdf')" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
-                            PDF
-                        </a>
+                        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs">
+                            <input type="date" x-model="customFrom" class="border-0 p-0 text-xs focus:ring-0">
+                            <span class="text-slate-400">→</span>
+                            <input type="date" x-model="customTo" class="border-0 p-0 text-xs focus:ring-0">
+                            <button type="button" @click="period='custom'; load()" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">OK</button>
+                        </div>
+                        <a :href="exportUrl('excel')" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100">Excel</a>
+                        <a :href="exportUrl('pdf')" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100">PDF</a>
                     </div>
                 </div>
 
-                <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-4 gap-4"><template x-for="i in 4" :key="i"><div class="h-24 rounded-xl bg-slate-100 animate-pulse"></div></template></div>
-
-                <template x-if="data && data.count === 0">
-                    <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-400">
-                        Aucun établissement en ligne pour établir un rapport.
-                        <template x-if="data.unreachable && data.unreachable.length"><p class="text-xs text-amber-600 mt-2">Hors ligne : <span x-text="data.unreachable.join(', ')"></span></p></template>
-                    </div>
-                </template>
+                <div x-show="loading && !data" class="grid grid-cols-2 sm:grid-cols-5 gap-3"><template x-for="i in 5" :key="i"><div class="h-20 rounded-xl bg-slate-100 animate-pulse"></div></template></div>
 
                 <template x-if="data && data.count > 0">
                     <div>
-                        {{-- KPI financiers --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Revenu</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmt(data.totals.revenue.total)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Encaissé</p>
-                                <p class="text-2xl font-extrabold text-emerald-600 mt-2 leading-none"><span x-text="fmt(data.totals.collected)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dépenses</p>
-                                <p class="text-2xl font-extrabold text-amber-600 mt-2 leading-none"><span x-text="fmt(data.totals.expenses)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Résultat net</p>
-                                <p class="text-2xl font-extrabold mt-2 leading-none"><span x-text="fmt(data.totals.net)"></span> <span class="text-xs text-indigo-200" x-text="data.currency"></span></p>
-                            </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
+                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Revenu total</p><p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.revenue.total)"></p></div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Encaissé</p><p class="text-xl font-extrabold font-mono text-emerald-600 mt-1" x-text="fmt(data.totals.collected)"></p></div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Dépenses & Achats</p><p class="text-xl font-extrabold font-mono text-amber-600 mt-1" x-text="fmt(data.totals.expenses)"></p><p class="text-[10px] text-slate-400 mt-0.5 font-mono">Caisse: <span x-text="fmt(data.totals.cash_disbursements)"></span> · Fact: <span x-text="fmt(data.totals.supplier_invoices)"></span></p></div>
+                            <div class="rounded-xl bg-indigo-600 text-white p-4"><p class="text-[10px] font-bold uppercase text-indigo-100">Résultat net</p><p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.totals.net)"></p></div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Trésorerie <x-kpi-legend label="Trésorerie comptable" description="Soldes cumulés des comptes classe 5 (Banques + Caisses)." /></p><p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.treasury_total)"></p></div>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-                            {{-- Facturation & créances + audit caisse --}}
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+                            {{-- Facturation & Créances / Dettes --}}
                             <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Facturation & audit</h3></div>
-                                <div class="p-5 space-y-3 text-sm">
-                                    <div class="flex items-center justify-between"><span class="text-slate-500">Facturé</span><span class="font-bold text-slate-800"><span x-text="fmt(data.totals.invoiced)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span></div>
-                                    <div class="flex items-center justify-between"><span class="text-slate-500">Payé</span><span class="font-bold text-emerald-600"><span x-text="fmt(data.totals.paid)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span></div>
-                                    <div class="flex items-center justify-between border-b border-slate-100 pb-3"><span class="text-slate-500">Créances (dû)</span><span class="font-bold" :class="data.totals.due > 0 ? 'text-red-600':'text-slate-800'"><span x-text="fmt(data.totals.due)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span></div>
-                                    <div class="flex items-center justify-between pt-1">
-                                        <span class="text-slate-500">Écart de caisse (déclaré vs théorique)</span>
-                                        <span class="font-bold" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : (data.totals.cash_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')"><span x-text="fmt(data.totals.cash_discrepancy)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span>
-                                    </div>
+                                <div class="px-5 py-3 border-b border-slate-100 font-bold text-xs text-slate-800">Facturation, créances & dettes</div>
+                                <div class="p-4 space-y-2.5 text-xs">
+                                    <div class="flex justify-between"><span class="text-slate-500">Facturé (période)</span><span class="font-mono font-bold" x-text="fmt(data.totals.invoiced) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between"><span class="text-slate-500">Créances clients totales</span><span class="font-mono font-bold text-red-600" x-text="fmt(data.totals.receivables_due) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between"><span class="text-slate-500">Dettes fournisseurs ouvertes</span><span class="font-mono font-bold text-amber-700" x-text="fmt(data.totals.payables_due) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between pt-2 border-t"><span class="text-slate-500">Écart de caisse cumulé</span><span class="font-mono font-bold" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : 'text-emerald-600'" x-text="fmt(data.totals.cash_discrepancy) + ' ' + data.currency"></span></div>
                                 </div>
                             </div>
 
-                            {{-- Méthodes de paiement --}}
+                            {{-- Méthodes d'encaissement --}}
                             <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Encaissements par méthode</h3></div>
-                                <div class="p-5 space-y-3">
+                                <div class="px-5 py-3 border-b border-slate-100 font-bold text-xs text-slate-800">Encaissements par méthode</div>
+                                <div class="p-4 space-y-2.5">
                                     <template x-for="m in data.payment_methods" :key="m.method">
                                         <div>
-                                            <div class="flex items-center justify-between text-xs mb-1">
-                                                <span class="font-semibold text-slate-700" x-text="methodLabel(m.method) + ' (' + m.count + ')'"></span>
-                                                <span class="font-bold text-slate-800"><span x-text="fmt(m.total)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></span>
-                                            </div>
-                                            <div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" :style="`width:${(m.total/methodMax*100)}%`"></div></div>
+                                            <div class="flex justify-between text-xs mb-1"><span class="font-semibold" x-text="methodLabel(m.method) + ' (' + m.count + ')'"></span><span class="font-mono font-bold" x-text="fmt(m.total) + ' ' + data.currency"></span></div>
+                                            <div class="h-1.5 rounded-full bg-slate-100"><div class="h-full bg-indigo-500 rounded-full" :style="`width:${(m.total/methodMax*100)}%`"></div></div>
                                         </div>
                                     </template>
-                                    <template x-if="data.payment_methods.length === 0"><p class="text-xs text-slate-400">Aucun encaissement sur la période.</p></template>
                                 </div>
                             </div>
                         </div>
 
-                        {{-- Détail par établissement --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6">
-                            <div class="px-5 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Détail par établissement</h3></div>
-                            <div class="overflow-x-auto">
+                        {{-- Sessions de caisse nominatives --}}
+                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-5">
+                            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase text-slate-700">Audit des sessions de caisse</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100" x-text="(data.cash_sessions?.length || 0) + ' session(s)'"></span>
+                            </div>
+                            <div class="overflow-x-auto max-h-72">
                                 <table class="w-full text-xs">
-                                    <thead>
-                                        <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                                            <th class="px-5 py-3">Établissement</th><th class="px-3 py-3 text-right">Revenu</th><th class="px-3 py-3 text-right">Encaissé</th><th class="px-3 py-3 text-right">Dû</th><th class="px-3 py-3 text-right">Dépenses</th><th class="px-3 py-3 text-right">Écart caisse</th><th class="px-5 py-3 text-right">Net</th>
-                                        </tr>
+                                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                                        <tr><th class="px-4 py-2 text-left">Établissement</th><th class="px-3 py-2 text-left">Caissier / Module</th><th class="px-3 py-2 text-right">Théorique</th><th class="px-3 py-2 text-right">Déclaré</th><th class="px-3 py-2 text-right">Écart</th><th class="px-4 py-2 text-right">Action</th></tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-50">
-                                        <template x-for="e in data.establishments" :key="e.slug">
-                                            <tr class="hover:bg-slate-50/60 transition">
-                                                <td class="px-5 py-3 font-bold text-slate-800" x-text="e.name"></td>
-                                                <td class="px-3 py-3 text-right text-slate-700" x-text="fmt(e.revenue)"></td>
-                                                <td class="px-3 py-3 text-right text-emerald-600" x-text="fmt(e.collected)"></td>
-                                                <td class="px-3 py-3 text-right" :class="e.due > 0 ? 'text-red-600':'text-slate-500'" x-text="fmt(e.due)"></td>
-                                                <td class="px-3 py-3 text-right text-amber-600" x-text="fmt(e.expenses)"></td>
-                                                <td class="px-3 py-3 text-right" :class="e.cash_gap < 0 ? 'text-red-600':'text-slate-500'" x-text="fmt(e.cash_gap)"></td>
-                                                <td class="px-5 py-3 text-right font-bold text-slate-800" x-text="fmt(e.net)"></td>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <template x-for="cs in (data.cash_sessions || [])" :key="cs.establishment + '-' + cs.id">
+                                            <tr>
+                                                <td class="px-4 py-2 font-bold" x-text="cs.establishment"></td>
+                                                <td class="px-3 py-2"><span class="font-semibold" x-text="cs.user"></span> <span class="text-slate-400" x-text="'(' + cs.module + ')'"></span></td>
+                                                <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.theoretical)"></td>
+                                                <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.declared)"></td>
+                                                <td class="px-3 py-2 text-right font-mono font-bold" :class="cs.discrepancy < 0 ? 'text-red-600' : (cs.discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(cs.discrepancy)"></td>
+                                                <td class="px-4 py-2 text-right"><button x-show="cs.discrepancy !== 0" type="button" @click="interpellate({ tenant_id: cs.tenant_id, director_name: cs.user, category: 'caisse', metric_label: 'Caisse ' + cs.module, captured_amount: cs.discrepancy, title: 'Écart caisse ' + cs.module })" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">Interpeller</button></td>
                                             </tr>
                                         </template>
                                     </tbody>
@@ -2241,42 +2210,33 @@
                             </div>
                         </div>
 
-                        {{-- Dépenses --}}
+                        {{-- Dépenses & Achats détaillés --}}
                         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                <h3 class="text-sm font-bold text-slate-800">Dépenses / décaissements</h3>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" x-text="data.expenses.length + ' opération(s)'"></span>
+                            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase text-slate-700">Dépenses, charges & factures fournisseurs</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100" x-text="data.expenses.length + ' opération(s)'"></span>
                             </div>
-                            <div class="max-h-[360px] overflow-y-auto">
-                                <template x-if="data.expenses.length > 0">
-                                    <table class="w-full text-xs">
-                                        <thead>
-                                            <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                                                <th class="px-5 py-3">Montant</th><th class="px-3 py-3">Motif</th><th class="px-3 py-3">Par</th><th class="px-3 py-3">Établissement</th><th class="px-5 py-3 text-right">Date</th>
+                            <div class="max-h-72 overflow-y-auto">
+                                <table class="w-full text-xs">
+                                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                                        <tr><th class="px-4 py-2 text-left">Source</th><th class="px-3 py-2 text-right">Montant</th><th class="px-3 py-2 text-left">Motif</th><th class="px-3 py-2 text-left">Établissement</th><th class="px-4 py-2 text-right">Date</th></tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <template x-for="(e,i) in data.expenses" :key="i">
+                                            <tr>
+                                                <td class="px-4 py-2 font-semibold text-slate-600" x-text="e.source || 'Caisse'"></td>
+                                                <td class="px-3 py-2 text-right font-mono font-bold text-amber-700" x-text="fmt(e.amount)"></td>
+                                                <td class="px-3 py-2 text-slate-600" x-text="e.reason"></td>
+                                                <td class="px-3 py-2 font-semibold" x-text="e.establishment"></td>
+                                                <td class="px-4 py-2 text-right text-slate-400" x-text="e.at"></td>
                                             </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-50">
-                                            <template x-for="(e,i) in data.expenses" :key="i">
-                                                <tr class="hover:bg-slate-50/60 transition">
-                                                    <td class="px-5 py-2.5 font-bold text-amber-700 whitespace-nowrap"><span x-text="fmt(e.amount)"></span> <span class="text-[10px] text-slate-400" x-text="data.currency"></span></td>
-                                                    <td class="px-3 py-2.5 text-slate-600" x-text="e.reason"></td>
-                                                    <td class="px-3 py-2.5 text-slate-500" x-text="e.user"></td>
-                                                    <td class="px-3 py-2.5 font-semibold text-slate-700" x-text="e.establishment"></td>
-                                                    <td class="px-5 py-2.5 text-right text-slate-400 whitespace-nowrap" x-text="e.at"></td>
-                                                </tr>
-                                            </template>
-                                        </tbody>
-                                    </table>
-                                </template>
-                                <template x-if="data.expenses.length === 0"><div class="px-5 py-10 text-center text-xs text-slate-400">Aucune dépense enregistrée sur la période.</div></template>
+                                        </template>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
-
-                        <p class="text-[10px] text-slate-400 mt-4 text-right">Rapport généré le <span x-text="data.generated_at"></span></p>
                     </div>
                 </template>
-
-                <div x-show="!loading && !data" x-cloak class="rounded-lg border border-red-200 bg-red-50 p-5 text-xs font-bold text-red-700">Impossible de charger le rapport. Réessayez.</div>
             </div>
 
         @elseif($activeTab === 'roles' && $isTech)
@@ -4256,6 +4216,10 @@
         @endif
 
      </main>
+
+@if($isOwner)
+    @include('admin.business.partials.interpellation-modal', ['tenants' => $tenants ?? collect()])
+@endif
 
 </body>
 </html>
