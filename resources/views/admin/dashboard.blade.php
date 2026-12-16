@@ -121,236 +121,28 @@
     $active = $tabs[$activeTab];
 @endphp
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <x-favicon />
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Wetchah ERP — Administration</title>
-    <!-- Premium Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased font-body">
-
-    <!-- Top Full-Width Navigation Bar (Fixed to top) -->
-    <header class="sticky top-0 z-30 w-full bg-[#0f172a] border-b border-slate-800 text-white shadow-md">
-        <div class="mx-auto max-w-7xl px-5 lg:px-8 flex items-center justify-between h-16">
-            <div class="flex items-center gap-8">
-                <a href="{{ route($isTech ? 'tech.dashboard' : 'business.dashboard') }}" class="flex items-center gap-2.5">
-                    {{-- La marque seule : le mot « Wetchah ERP » du lockup serait
-                         illisible à la hauteur d'une barre de navigation. --}}
-                    <x-brand variant="mark" class="h-8" />
-                    <span class="text-sm font-extrabold uppercase tracking-wider text-white">Wetchah ERP</span>
-                    @if($isTech)
-                        <span class="inline-flex items-center rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400 border border-emerald-500/30">
-                            TECH
-                        </span>
-                    @else
-                        <span class="inline-flex items-center rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-400 border border-indigo-500/30">
-                            BUSINESS
-                        </span>
-                    @endif
-                </a>
-                <nav class="hidden md:flex items-center gap-1.5" aria-label="Navigation administration">
-                    @foreach($tabs as $key => $tab)
-                        <a
-                            href="{{ $tab['url'] ?? route($isTech ? 'tech.dashboard' : 'business.dashboard', ['tab' => $key]) }}"
-                            class="rounded-md px-3 py-1.5 text-xs font-semibold tracking-wide transition {{ $activeTab === $key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                        >
-                            {{ $tab['label'] }}
-                        </a>
-                    @endforeach
-                </nav>
-            </div>
-            
-            <div class="flex items-center gap-3">
-                @if($isTech)
-                    {{-- Cloche : tickets encore non pris en charge, remontés par les
-                         établissements. Relue toutes les deux minutes — chaque relève
-                         interroge la base de chaque établissement, inutile d'y aller
-                         plus souvent. --}}
-                    <div class="relative"
-                         x-data="{
-                            open: false,
-                            nouveaux: 0,
-                            derniers: [],
-                            indisponible: false,
-                            marquerCommeLu() {
-                                const maxTs = Math.max(0, ...this.derniers.map(t => t.ts || 0), Math.floor(Date.now() / 1000));
-                                localStorage.setItem('wetchah_support_tickets_last_seen', maxTs);
-                                this.nouveaux = 0;
-                            },
-                            async releve() {
-                                try {
-                                    const r = await fetch('{{ route('tech.support.tickets') }}', { headers: { 'Accept': 'application/json' } });
-                                    const d = await r.json();
-                                    const tickets = d.tickets ?? [];
-                                    const lastSeen = parseInt(localStorage.getItem('wetchah_support_tickets_last_seen') || '0', 10);
-                                    const params = new URLSearchParams(window.location.search);
-                                    const surPageTickets = (params.get('tab') === 'support' && (params.get('sub') === 'justification' || !params.get('sub')));
-                                    
-                                    if (surPageTickets) {
-                                        const maxTs = Math.max(0, ...tickets.map(t => t.ts || 0), Math.floor(Date.now() / 1000));
-                                        localStorage.setItem('wetchah_support_tickets_last_seen', maxTs);
-                                        this.nouveaux = 0;
-                                    } else {
-                                        const unread = tickets.filter(t => t.status === 'nouveau' && (!lastSeen || (t.ts && t.ts > lastSeen)));
-                                        this.nouveaux = unread.length;
-                                    }
-                                    this.derniers = tickets.filter(t => t.status === 'nouveau').slice(0, 6);
-                                    this.indisponible = false;
-                                } catch (e) { this.indisponible = true; }
-                            }
-                         }"
-                         x-init="releve(); setInterval(() => releve(), 120000); window.addEventListener('tickets-vus', (e) => {
-                             const maxTs = e.detail?.maxTs || Math.floor(Date.now() / 1000);
-                             localStorage.setItem('wetchah_support_tickets_last_seen', maxTs);
-                             nouveaux = 0;
-                         })">
-
-                        <button type="button" @click="open = !open" @click.outside="open = false"
-                                class="relative rounded-md border border-slate-700 bg-slate-800 p-2 text-slate-300 transition hover:bg-slate-700 hover:text-white"
-                                :aria-expanded="open" aria-label="Tickets remontés par les établissements">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                            </svg>
-                            <span x-show="nouveaux > 0" x-cloak
-                                  class="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-900 bg-red-500 px-1 text-[9px] font-bold text-white"
-                                  x-text="nouveaux > 99 ? '99+' : nouveaux"></span>
-                        </button>
-
-                        <div x-show="open" x-cloak x-transition.opacity.duration.100ms
-                             class="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-800 shadow-xl">
-                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-                                <span class="text-xs font-bold text-slate-800">Tickets à traiter</span>
-                                <div class="flex items-center gap-2">
-                                    <button x-show="nouveaux > 0" x-cloak type="button" @click="marquerCommeLu()"
-                                            class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 transition cursor-pointer">
-                                        Tout marquer comme lu
-                                    </button>
-                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600" x-text="nouveaux"></span>
-                                </div>
-                            </div>
-
-                            <div class="max-h-72 overflow-y-auto">
-                                <p x-show="indisponible" x-cloak class="px-4 py-6 text-center text-[11px] text-red-600">
-                                    Les tickets n'ont pas pu être relevés.
-                                </p>
-                                <p x-show="!indisponible && derniers.length === 0" x-cloak class="px-4 py-6 text-center text-[11px] text-slate-400">
-                                    Aucun ticket en attente.
-                                </p>
-                                <template x-for="t in derniers" :key="t.slug + '-' + t.id">
-                                    <a href="{{ route('tech.dashboard', ['tab' => 'support', 'sub' => 'justification']) }}"
-                                       @click="marquerCommeLu()"
-                                       class="flex flex-col gap-0.5 border-b border-slate-50 px-4 py-2.5 transition hover:bg-slate-50">
-                                        <span class="flex items-center justify-between gap-2">
-                                            <span class="truncate text-[11px] font-bold text-slate-800" x-text="t.subject"></span>
-                                            <span class="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
-                                                  :class="t.type === 'probleme' ? 'bg-red-50 text-red-600' : 'bg-violet-50 text-violet-600'"
-                                                  x-text="t.type === 'probleme' ? 'Problème' : 'Idée'"></span>
-                                        </span>
-                                        <span class="truncate text-[10px] text-slate-500" x-text="t.author + ' · ' + t.tenant"></span>
-                                        <span class="text-[9px] text-slate-400" x-text="t.ago"></span>
-                                    </a>
-                                </template>
-                            </div>
-
-                            <a href="{{ route('tech.dashboard', ['tab' => 'support', 'sub' => 'justification']) }}"
-                               @click="marquerCommeLu()"
-                               class="block bg-slate-50 px-4 py-2.5 text-center text-[11px] font-bold text-indigo-600 transition hover:bg-slate-100">
-                                Ouvrir le kanban des tickets
-                            </a>
-                        </div>
-                    </div>
-                @endif
-
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="rounded-md border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700 hover:text-white">
-                        Déconnexion
-                    </button>
-                </form>
-            </div>
-        </div>
-        <!-- Mobile Navigation -->
-        <div class="md:hidden border-t border-slate-800 px-5 py-2 overflow-x-auto">
-            <div class="flex gap-1.5 min-w-max">
-                @foreach($tabs as $key => $tab)
-                    <a
-                        href="{{ $tab['url'] ?? route($isTech ? 'tech.dashboard' : 'business.dashboard', ['tab' => $key]) }}"
-                        class="rounded-md px-2.5 py-1 text-xs font-semibold transition {{ $activeTab === $key ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
-                    >
-                        {{ $tab['label'] }}
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    </header>
-
-    <main class="mx-auto min-h-screen w-full max-w-7xl px-5 py-8 lg:px-8">
-        
-        <!-- Flash Messages -->
-        @if(session('success'))
-            <div class="mb-6 rounded-md bg-green-50 border border-green-200 p-4 text-xs font-bold text-green-800 shadow-sm flex items-center gap-2">
-                <svg class="h-4 w-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="mb-6 rounded-md bg-red-50 border border-red-200 p-4 text-xs font-bold text-red-800 shadow-sm flex items-center gap-2">
-                <svg class="h-4 w-4 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <span>{{ session('error') }}</span>
-            </div>
-        @endif
-
-        @if(session('temp_password_info'))
-            <div class="mb-6 rounded-lg bg-emerald-50 border-2 border-emerald-500 p-5 shadow-sm">
-                <div class="flex items-start gap-3.5">
-                    <div class="rounded-full bg-emerald-500 p-1 text-white shadow-sm shrink-0">
-                        <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <div class="w-full">
-                        <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wide">Mot de passe temporaire généré !</h3>
-                        <p class="mt-1 text-xs text-emerald-700 leading-relaxed">
-                            Un nouveau mot de passe a été généré pour <strong>{{ session('temp_password_info')['name'] }}</strong> ({{ session('temp_password_info')['email'] }}).
-                            <br>Veuillez copier ce mot de passe et le lui communiquer de manière sécurisée. L'utilisateur devra le modifier lors de sa prochaine connexion.
-                        </p>
-                        <div class="mt-3 flex items-center gap-2">
-                            <span class="text-xs font-bold text-emerald-800">Mot de passe :</span>
-                            <input type="text" readonly value="{{ session('temp_password_info')['password'] }}" class="font-mono text-xs border border-emerald-300 bg-white px-3 py-1 rounded text-emerald-950 select-all font-semibold outline-none focus:ring-1 focus:ring-emerald-500">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
+<x-erp-shell :activeTab="$activeTab" title="Wetchah ERP — Administration" :breadcrumb="$active['label']">
+    @if($isOwner)
+        <x-slot:topbarActions>
+            <button type="button" onclick="window.openInterpellationModal({ title: '', category: 'general' })"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-[#121316] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7122FA] transition">
+                + Interpeller
+            </button>
+        </x-slot:topbarActions>
+    @endif
 
         @if($activeTab === 'tenants' || $activeTab === 'establishments')
             <!-- ================= GESTION DES ETABLISSEMENTS LAYOUT ================= -->
-            
-            <!-- Breadcrumb Path -->
-            <p class="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">{{ $isTech ? 'ÉTABLISSEMENTS' : 'MES ÉTABLISSEMENTS' }}</p>
-            
-            <!-- Page Title and Subtitle Row -->
-            <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-slate-200 pb-4">
+            <p class="text-[11px] font-semibold tracking-wider text-[#7122FA] uppercase">{{ $isTech ? 'ÉTABLISSEMENTS' : 'MES ÉTABLISSEMENTS' }}</p>
+
+            <div class="mt-1.5 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-[#E4E4E7] pb-4">
                 <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">{{ $isTech ? 'Gestion des Établissements' : 'Mes Établissements' }}</h1>
-                    <p class="text-xs text-slate-500 mt-1">{{ $isTech ? 'Gérer les informations générales, le statut et les paramètres des filiales de l\'ONG.' : 'Consulter et accéder à vos établissements actifs.' }}</p>
+                    <h1 class="text-xl font-bold tracking-tight text-[#121316]">{{ $isTech ? 'Gestion des Établissements' : 'Mes Établissements' }}</h1>
+                    <p class="text-xs text-[#71717A] mt-1">{{ $isTech ? 'Gérer les informations générales, le statut et les paramètres des établissements.' : 'Consulter et accéder à vos établissements actifs.' }}</p>
                 </div>
                 @if($isTech)
-                    <a href="{{ route('tech.establishments.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition group">
-                        <svg class="h-4 w-4 transition-transform group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <a href="{{ route('tech.establishments.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-[#121316] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#7122FA] transition group">
+                        <svg class="h-4 w-4 transition-transform group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
                         Nouvel Établissement
@@ -358,111 +150,84 @@
                 @endif
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
                 @forelse($tenants as $tenant)
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between group hover:shadow-md hover:border-slate-300 transition-all duration-200">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden flex flex-col justify-between group hover:border-[#D4D4D8] transition">
                         <div>
-                            <!-- Header with logo / image placeholder -->
-                            <div class="h-32 bg-slate-900 flex items-center justify-center relative">
-                                @if(!empty($tenant->settings['logo']))
-                                    <img src="{{ asset('storage/' . $tenant->settings['logo']) }}" alt="Logo {{ $tenant->name }}" class="h-20 object-contain">
-                                @else
-                                    <div class="text-indigo-400 flex flex-col items-center">
-                                        <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.053.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
-                                        </svg>
-                                        <span class="text-[9px] font-bold tracking-widest uppercase text-slate-500 mt-2">Aucun logo</span>
-                                    </div>
-                                @endif
-                                <div class="absolute top-3 right-3">
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $tenant->is_active ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200' }}">
-                                        {{ $tenant->is_active ? 'Actif' : 'Inactif' }}
-                                    </span>
-                                </div>
-                            </div>
-                            
-                            <!-- Details -->
-                            <div class="p-5">
-                                <h3 class="text-base font-bold text-slate-800 tracking-tight">{{ $tenant->name }}</h3>
-                                <p class="text-xs text-slate-400 font-mono mt-0.5">{{ $tenant->slug }}</p>
-                                
-                                <div class="mt-4 space-y-2.5 text-xs text-slate-600 border-t border-slate-100 pt-3">
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-slate-400">Pays :</span>
-                                        <span class="font-semibold text-slate-700">{{ $tenant->settings['country'] ?? 'Cameroun' }}</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-slate-400">Devise :</span>
-                                        <span class="font-mono font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded px-1.5 py-0.5 text-[9px]">{{ $tenant->currency }}</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-slate-400">Utilisateurs :</span>
-                                        <span class="font-semibold text-slate-700">{{ $tenant->users_count ?? 0 }}</span>
-                                    </div>
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-slate-400">Lien d'accès :</span>
-                                        <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="font-semibold text-indigo-600 hover:text-indigo-850 hover:underline font-mono text-[10px] truncate max-w-[150px]" title="http://localhost:{{ $tenant->app_port }}">
-                                            {{ \App\Support\PublicUrl::host() }}:{{ $tenant->app_port }}
-                                        </a>
-                                    </div>
-                                    @if($tenant->hasGrc())
-                                        <div class="flex justify-between items-center">
-                                            <span class="text-slate-400">Portail GRC :</span>
-                                            <a href="{{ $tenant->grcUrl() }}" target="_blank" class="font-semibold text-teal-600 hover:text-teal-800 hover:underline font-mono text-[10px] truncate max-w-[150px]" title="{{ $tenant->grcUrl() }}">
-                                                {{ \App\Support\PublicUrl::host() }}:{{ $tenant->resolvedGrcPort() }} ↗
-                                            </a>
+                            <div class="h-24 bg-[#FAFAFA] border-b border-[#E4E4E7] flex items-center justify-between px-5 relative">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    @if(!empty($tenant->settings['logo']))
+                                        <img src="{{ asset('storage/' . $tenant->settings['logo']) }}" alt="Logo {{ $tenant->name }}" class="h-11 w-11 rounded-lg border border-[#E4E4E7] bg-white object-contain p-1 shrink-0">
+                                    @else
+                                        <div class="h-11 w-11 rounded-lg border border-[#E4E4E7] bg-[#F4EEFF] flex items-center justify-center text-[#7122FA] font-bold text-sm shrink-0">
+                                            {{ strtoupper(mb_substr($tenant->name, 0, 2)) }}
                                         </div>
                                     @endif
+                                    <div class="min-w-0">
+                                        <h3 class="truncate text-sm font-semibold text-[#121316]">{{ $tenant->name }}</h3>
+                                        <p class="truncate text-[11px] text-[#71717A] font-mono">{{ $tenant->slug }}</p>
+                                    </div>
                                 </div>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold border shrink-0 {{ $tenant->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200' }}">
+                                    <span class="h-1.5 w-1.5 rounded-full {{ $tenant->is_active ? 'bg-emerald-500' : 'bg-red-500' }}"></span>
+                                    {{ $tenant->is_active ? 'Actif' : 'Inactif' }}
+                                </span>
+                            </div>
+
+                            <div class="p-5 space-y-2 text-xs text-[#52525B]">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[#71717A]">Pays</span>
+                                    <span class="font-medium text-[#121316]">{{ $tenant->settings['country'] ?? 'Cameroun' }}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[#71717A]">Devise</span>
+                                    <span class="font-mono font-semibold text-[#7122FA] bg-[#F4EEFF] border border-[#E5D4FF] rounded px-1.5 py-0.5 text-[10px]">{{ $tenant->currency }}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[#71717A]">Utilisateurs</span>
+                                    <span class="font-semibold tabular-nums text-[#121316]">{{ $tenant->users_count ?? 0 }}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[#71717A]">Lien d'accès</span>
+                                    <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="font-semibold text-[#7122FA] hover:underline font-mono text-[11px] truncate max-w-[160px]" title="http://localhost:{{ $tenant->app_port }}">
+                                        {{ \App\Support\PublicUrl::host() }}:{{ $tenant->app_port }}
+                                    </a>
+                                </div>
+                                @if($tenant->hasGrc())
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-[#71717A]">Portail GRC</span>
+                                        <a href="{{ $tenant->grcUrl() }}" target="_blank" class="font-semibold text-[#121316] hover:text-[#7122FA] hover:underline font-mono text-[11px] truncate max-w-[160px]" title="{{ $tenant->grcUrl() }}">
+                                            {{ \App\Support\PublicUrl::host() }}:{{ $tenant->resolvedGrcPort() }} ↗
+                                        </a>
+                                    </div>
+                                @endif
                             </div>
                         </div>
-                        
-                        <!-- Actions -->
-                        <div class="bg-slate-50 px-5 py-3 border-t border-slate-100 flex items-center justify-end gap-2" x-data="{}">
+
+                        <div class="bg-[#FAFAFA] px-5 py-3 border-t border-[#E4E4E7] flex items-center justify-end gap-2" x-data="{}">
                             @if($tenant->hasGrc())
-                                <a
-                                    href="{{ $tenant->grcUrl() }}"
-                                    target="_blank"
-                                    class="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700 transition shadow-sm"
-                                    title="Ouvrir Wetchah_GRC (Contrôle de Gestion & Audit)"
-                                >
-                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                    </svg>
+                                <a href="{{ $tenant->grcUrl() }}" target="_blank"
+                                   class="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#121316] hover:bg-[#F3F4F6] transition"
+                                   title="Ouvrir Wetchah_GRC (Contrôle de Gestion & Audit)">
                                     <span>GRC</span>
-                                    <svg class="h-3 w-3 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
+                                    <svg class="h-3 w-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                 </a>
                             @endif
 
                             @if($isTech)
-                                <a 
-                                    href="{{ route('tech.establishments.show', $tenant) }}"
-                                    class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm"
-                                >
-                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
+                                <a href="{{ route('tech.establishments.show', $tenant) }}"
+                                   class="inline-flex items-center gap-1.5 rounded-md bg-[#121316] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#7122FA] transition">
                                     Gérer
                                 </a>
                             @else
-                                <a
-                                    href="{{ route('business.establishments.show', $tenant) }}"
-                                    class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm"
-                                >
-                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
+                                <a href="{{ route('business.establishments.show', $tenant) }}"
+                                   class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-[#121316] hover:bg-[#F3F4F6] transition">
                                     Gérer
                                 </a>
-                                <a
-                                    href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}"
-                                    target="_blank"
-                                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-750 transition shadow-sm"
-                                >
+                                <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank"
+                                   class="inline-flex items-center gap-1.5 rounded-md bg-[#121316] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#7122FA] transition">
                                     <span>Accéder</span>
-                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                                     </svg>
                                 </a>
@@ -470,17 +235,17 @@
                         </div>
                     </div>
                 @empty
-                    <div class="col-span-full py-12 text-center text-slate-400 italic text-xs bg-white rounded-lg border border-slate-200">
+                    <div class="col-span-full py-12 text-center text-[#71717A] text-xs bg-white rounded-xl border border-[#E4E4E7]">
                         Aucun établissement enregistré pour le moment.
                     </div>
                 @endforelse
             </div>
         @elseif($activeTab === 'imports')
             {{-- ================= IMPORT / EXPORT & BACKUPS ================= --}}
-            <p class="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">IMPORT / EXPORT</p>
-            <div class="mt-2 border-b border-slate-200 pb-4">
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Sauvegardes & Export de données</h1>
-                <p class="text-xs text-slate-500 mt-1">Créez des sauvegardes complètes de la base de chaque établissement, à la demande ou automatiquement selon une planification.</p>
+            <p class="text-[10px] font-bold tracking-widest text-[#7122FA] uppercase">IMPORT / EXPORT</p>
+            <div class="mt-2 border-b border-[#E4E4E7] pb-4">
+                <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Sauvegardes & Export de données</h1>
+                <p class="text-xs text-[#52525B] mt-1">Créez des sauvegardes complètes de la base de chaque établissement, à la demande ou automatiquement selon une planification.</p>
             </div>
 
             <div x-data="{
@@ -508,25 +273,25 @@
                  }" x-init="load()">
 
                 {{-- Sous-onglets --}}
-                <div class="flex flex-wrap gap-1 border-b border-slate-200 mt-6 mb-6">
+                <div class="flex flex-wrap gap-1 border-b border-[#E4E4E7] mt-6 mb-6">
                     <button type="button" @click="tab = 'backups'"
                             class="px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer"
-                            :class="tab === 'backups' ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800'">
+                            :class="tab === 'backups' ? 'text-[#7122FA] border-indigo-600' : 'text-[#52525B] border-transparent hover:text-[#121316]'">
                         Sauvegardes
                     </button>
                     <button type="button" @click="tab = 'schedule'"
                             class="px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer"
-                            :class="tab === 'schedule' ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800'">
+                            :class="tab === 'schedule' ? 'text-[#7122FA] border-indigo-600' : 'text-[#52525B] border-transparent hover:text-[#121316]'">
                         Planification
                     </button>
                     <button type="button" @click="tab = 'import'"
                             class="px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer"
-                            :class="tab === 'import' ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800'">
+                            :class="tab === 'import' ? 'text-[#7122FA] border-indigo-600' : 'text-[#52525B] border-transparent hover:text-[#121316]'">
                         Importation
                     </button>
                     <button type="button" @click="tab = 'exports'"
                             class="px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer"
-                            :class="tab === 'exports' ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800'">
+                            :class="tab === 'exports' ? 'text-[#7122FA] border-indigo-600' : 'text-[#52525B] border-transparent hover:text-[#121316]'">
                         Exports CSV
                     </button>
                 </div>
@@ -536,21 +301,21 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div class="flex items-center gap-2">
                             <select x-model="filter" @change="load()"
-                                    class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                    class="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                 <option value="">Tous les établissements</option>
                                 @foreach($tenants as $t)
                                     <option value="{{ $t->slug }}">{{ $t->name }}</option>
                                 @endforeach
                             </select>
                             <button type="button" @click="load()" :disabled="loading"
-                                    class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                    class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                                 <svg class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                                 Actualiser
                             </button>
                         </div>
                         <form method="POST" action="{{ route('tech.backups.all') }}" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Sauvegarde en cours…';">
                             @csrf
-                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer disabled:opacity-60">
+                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-[#121316] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer disabled:opacity-60">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
                                 Sauvegarder tout
                             </button>
@@ -558,11 +323,11 @@
                     </div>
 
                     {{-- Lancer un backup ponctuel par établissement --}}
-                    <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm mb-5" x-data="{ target: '' }">
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white p-4 mb-5" x-data="{ target: '' }">
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                             <div class="flex-1">
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Sauvegarder un établissement précis</label>
-                                <select x-model="target" class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Sauvegarder un établissement précis</label>
+                                <select x-model="target" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA]">
                                     <option value="">— Choisir —</option>
                                     @foreach($tenants as $t)
                                         @if($t->provisioned_at)
@@ -574,21 +339,21 @@
                             <form method="POST" :action="`{{ url('tech/backups') }}/${target}`" class="shrink-0 sm:self-end"
                                   @submit="if(!target){$event.preventDefault(); return;} $el.querySelector('button').disabled = true; $el.querySelector('button').textContent = 'Sauvegarde…';">
                                 @csrf
-                                <button type="submit" :disabled="!target" class="w-full sm:w-auto rounded-lg bg-slate-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-900 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                                <button type="submit" :disabled="!target" class="w-full sm:w-auto rounded-lg bg-[#121316] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#121316] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                                     Créer la sauvegarde
                                 </button>
                             </form>
                         </div>
                     </div>
 
-                    <div x-show="loading && !data" class="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">Chargement…</div>
+                    <div x-show="loading && !data" class="rounded-lg border border-[#E4E4E7] bg-white p-8 text-center text-xs text-[#71717A]">Chargement…</div>
 
                     <template x-if="data">
-                        <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+                        <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs">
                                     <thead>
-                                        <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                        <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                             <th class="px-5 py-3">Établissement</th>
                                             <th class="px-3 py-3">Fichier</th>
                                             <th class="px-3 py-3">Taille</th>
@@ -599,10 +364,10 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-50">
                                         <template x-for="b in data.backups" :key="b.id">
-                                            <tr class="hover:bg-slate-50/60 transition align-top">
-                                                <td class="px-5 py-3 font-bold text-slate-800" x-text="b.tenant"></td>
+                                            <tr class="hover:bg-[#FAFAFA]/60 transition align-top">
+                                                <td class="px-5 py-3 font-bold text-[#121316]" x-text="b.tenant"></td>
                                                 <td class="px-3 py-3">
-                                                    <span class="font-mono text-[10px] text-slate-500" x-text="b.filename"></span>
+                                                    <span class="font-mono text-[10px] text-[#52525B]" x-text="b.filename"></span>
                                                     <template x-if="b.status === 'failed'">
                                                         <p class="text-[10px] text-red-500 mt-0.5" x-text="b.error"></p>
                                                     </template>
@@ -610,7 +375,7 @@
                                                 <td class="px-3 py-3 text-slate-600" x-text="b.status === 'completed' ? b.size : '—'"></td>
                                                 <td class="px-3 py-3">
                                                     <span class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider"
-                                                          :class="b.trigger === 'scheduled' ? 'bg-violet-50 text-violet-600 border border-violet-200' : (b.trigger === 'imported' ? 'bg-sky-50 text-sky-600 border border-sky-200' : 'bg-slate-100 text-slate-500 border border-slate-200')"
+                                                          :class="b.trigger === 'scheduled' ? 'bg-violet-50 text-violet-600 border border-violet-200' : (b.trigger === 'imported' ? 'bg-sky-50 text-sky-600 border border-sky-200' : 'bg-slate-100 text-[#52525B] border border-[#E4E4E7]')"
                                                           x-text="b.trigger === 'scheduled' ? 'Auto' : (b.trigger === 'imported' ? 'Importé' : 'Manuel')"></span>
                                                     <template x-if="b.status === 'failed'">
                                                         <span class="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 uppercase">Échec</span>
@@ -618,11 +383,11 @@
                                                 </td>
                                                 <td class="px-3 py-3 whitespace-nowrap">
                                                     <span class="text-slate-700" x-text="b.at"></span>
-                                                    <p class="text-[10px] text-slate-400" x-text="b.ago"></p>
+                                                    <p class="text-[10px] text-[#71717A]" x-text="b.ago"></p>
                                                 </td>
                                                 <td class="px-5 py-3 text-right whitespace-nowrap">
                                                     <template x-if="b.status === 'completed'">
-                                                        <a :href="`{{ url('tech/backups') }}/${b.id}/download`" class="font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Télécharger</a>
+                                                        <a :href="`{{ url('tech/backups') }}/${b.id}/download`" class="font-semibold text-[#7122FA] hover:text-indigo-800 hover:underline">Télécharger</a>
                                                     </template>
                                                     <form method="POST" :action="`{{ url('tech/backups') }}/${b.id}`" class="inline ml-2" @submit="return confirm('Supprimer cette sauvegarde ?')">
                                                         @csrf
@@ -633,7 +398,7 @@
                                             </tr>
                                         </template>
                                         <template x-if="data.backups.length === 0">
-                                            <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Aucune sauvegarde pour ce filtre. Lancez-en une ci-dessus.</td></tr>
+                                            <tr><td colspan="6" class="px-5 py-10 text-center text-[#71717A]">Aucune sauvegarde pour ce filtre. Lancez-en une ci-dessus.</td></tr>
                                         </template>
                                     </tbody>
                                 </table>
@@ -665,10 +430,10 @@
                     </div>
 
                     {{-- Choix de l'établissement cible --}}
-                    <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm mb-5">
-                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Établissement à restaurer</label>
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white p-5 mb-5">
+                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Établissement à restaurer</label>
                         <select x-model="importSel" @change="if (filter) { filter = ''; load(); }"
-                                class="block w-full sm:max-w-md rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                class="block w-full sm:max-w-md rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20">
                             <option value="">— Choisir un établissement —</option>
                             @foreach($tenants as $t)
                                 @if($t->provisioned_at)
@@ -682,17 +447,17 @@
                         <div class="grid gap-5 lg:grid-cols-2 items-start">
 
                             {{-- Restaurer une sauvegarde existante --}}
-                            <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">Restaurer une sauvegarde existante</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Sauvegardes archivées de cet établissement (manuelles, automatiques ou importées).</p>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-4 border-b border-[#E4E4E7]">
+                                    <h3 class="text-sm font-bold text-[#121316]">Restaurer une sauvegarde existante</h3>
+                                    <p class="text-[10px] text-[#71717A] mt-0.5">Sauvegardes archivées de cet établissement (manuelles, automatiques ou importées).</p>
                                 </div>
                                 <div class="divide-y divide-slate-50 max-h-[420px] overflow-y-auto">
                                     <template x-for="b in importBackups" :key="b.id">
                                         <div class="px-5 py-3 flex items-center justify-between gap-3">
                                             <div class="min-w-0">
                                                 <p class="font-mono text-[10px] text-slate-600 truncate" x-text="b.filename"></p>
-                                                <p class="text-[10px] text-slate-400 mt-0.5"><span x-text="b.at"></span> · <span x-text="b.size"></span> · <span x-text="b.trigger === 'scheduled' ? 'Auto' : (b.trigger === 'imported' ? 'Importé' : 'Manuel')"></span></p>
+                                                <p class="text-[10px] text-[#71717A] mt-0.5"><span x-text="b.at"></span> · <span x-text="b.size"></span> · <span x-text="b.trigger === 'scheduled' ? 'Auto' : (b.trigger === 'imported' ? 'Importé' : 'Manuel')"></span></p>
                                             </div>
                                             <form method="POST" :action="`{{ url('tech/backups') }}/${b.id}/restore`" class="shrink-0"
                                                   @submit="if (!confirm(`Restaurer ${b.filename} dans « ${tenantMap[importSel]?.name} » ?\n\nToutes les données actuelles de l'application seront REMPLACÉES par celles de cette sauvegarde. Cette action est irréversible.`)) $event.preventDefault(); else { const btn = $el.querySelector('button'); btn.disabled = true; btn.textContent = 'Restauration…'; }">
@@ -704,27 +469,27 @@
                                         </div>
                                     </template>
                                     <template x-if="importBackups.length === 0">
-                                        <div class="px-5 py-8 text-center text-xs text-slate-400">Aucune sauvegarde archivée pour cet établissement — crée-en une depuis l'onglet Sauvegardes, ou importe un fichier ci-contre.</div>
+                                        <div class="px-5 py-8 text-center text-xs text-[#71717A]">Aucune sauvegarde archivée pour cet établissement — crée-en une depuis l'onglet Sauvegardes, ou importe un fichier ci-contre.</div>
                                     </template>
                                 </div>
                             </div>
 
                             {{-- Importer un fichier depuis le PC --}}
-                            <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">Importer un fichier de sauvegarde</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Fichier .sql.gz (généré par cet outil) ou .sql — archivé puis restauré immédiatement.</p>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-4 border-b border-[#E4E4E7]">
+                                    <h3 class="text-sm font-bold text-[#121316]">Importer un fichier de sauvegarde</h3>
+                                    <p class="text-[10px] text-[#71717A] mt-0.5">Fichier .sql.gz (généré par cet outil) ou .sql — archivé puis restauré immédiatement.</p>
                                 </div>
                                 <form method="POST" :action="`{{ url('tech/backups') }}/${importSel}/import`" enctype="multipart/form-data" class="p-5 space-y-4"
                                       @submit="if (!confirm(`Importer ce fichier et restaurer « ${tenantMap[importSel]?.name} » ?\n\nToutes les données actuelles de l'application seront REMPLACÉES par le contenu du fichier. Cette action est irréversible.`)) $event.preventDefault(); else { const btn = $el.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Import en cours…'; }">
                                     @csrf
                                     <div>
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Fichier de sauvegarde</label>
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Fichier de sauvegarde</label>
                                         <input type="file" name="backup_file" required accept=".gz,.sql"
-                                               class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700">
-                                        <p class="text-[10px] text-slate-400 mt-1.5">500 Mo max. Le fichier est conservé dans les archives (badge « Importé ») pour pouvoir être restauré à nouveau plus tard.</p>
+                                               class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#F4EEFF] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#7122FA]">
+                                        <p class="text-[10px] text-[#71717A] mt-1.5">500 Mo max. Le fichier est conservé dans les archives (badge « Importé ») pour pouvoir être restauré à nouveau plus tard.</p>
                                     </div>
-                                    <button type="submit" class="rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700 transition shadow-sm cursor-pointer disabled:opacity-60">
+                                    <button type="submit" class="rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700 transition cursor-pointer disabled:opacity-60">
                                         Importer et restaurer
                                     </button>
                                 </form>
@@ -732,15 +497,15 @@
                         </div>
                     </template>
 
-                    <div x-show="!importSel" x-cloak class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center text-xs text-slate-400">
+                    <div x-show="!importSel" x-cloak class="rounded-lg border border-dashed border-slate-300 bg-[#FAFAFA]/60 p-8 text-center text-xs text-[#71717A]">
                         Sélectionne un établissement pour afficher ses sauvegardes restaurables.
                     </div>
                 </div>
 
                 {{-- ============ PLANIFICATION ============ --}}
                 <div x-show="tab === 'schedule'" x-cloak>
-                    <div class="rounded-lg border border-indigo-100 bg-indigo-50/50 p-4 mb-5 flex items-start gap-2">
-                        <svg class="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <div class="rounded-lg border border-[#E5D4FF] bg-[#F4EEFF]/50 p-4 mb-5 flex items-start gap-2">
+                        <svg class="h-4 w-4 text-[#7122FA] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         <p class="text-[11px] text-indigo-950 leading-relaxed">Chaque établissement peut avoir sa propre planification. La commande <code class="font-mono bg-white/60 px-1 rounded">backups:run</code> est vérifiée chaque minute par le scheduler ; en production, une entrée cron <code class="font-mono bg-white/60 px-1 rounded">* * * * * php artisan schedule:run</code> (ou <code class="font-mono bg-white/60 px-1 rounded">schedule:work</code>) doit être active.</p>
                     </div>
 
@@ -748,7 +513,7 @@
                         @foreach($tenants as $t)
                             @php $sched = \App\Models\BackupSchedule::where('tenant_id', $t->id)->first(); @endphp
                             <form method="POST" action="{{ route('tech.backups.schedule', $t) }}"
-                                  class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+                                  class="rounded-lg border border-[#E4E4E7] bg-white p-5"
                                   x-data="{
                                     enabled: {{ $sched && $sched->enabled ? 'true' : 'false' }},
                                     frequency: '{{ $sched->frequency ?? 'daily' }}'
@@ -756,19 +521,19 @@
                                 @csrf
                                 <div class="flex items-center justify-between gap-3 mb-4">
                                     <div>
-                                        <h3 class="text-sm font-bold text-slate-800">{{ $t->name }}</h3>
+                                        <h3 class="text-sm font-bold text-[#121316]">{{ $t->name }}</h3>
                                         @if($sched && $sched->enabled && $sched->next_run_at)
                                             <p class="text-[10px] text-emerald-600 mt-0.5">Prochaine : {{ $sched->next_run_at->format('d/m/Y à H:i') }}
                                                 @if($sched->last_run_at) · dernière : {{ $sched->last_run_at->format('d/m H:i') }} @endif
                                             </p>
                                         @else
-                                            <p class="text-[10px] text-slate-400 mt-0.5">Aucune sauvegarde automatique</p>
+                                            <p class="text-[10px] text-[#71717A] mt-0.5">Aucune sauvegarde automatique</p>
                                         @endif
                                     </div>
                                     <label class="flex items-center gap-2 cursor-pointer select-none shrink-0">
-                                        <span class="text-[10px] font-bold uppercase tracking-wider" :class="enabled ? 'text-indigo-600' : 'text-slate-400'" x-text="enabled ? 'Activée' : 'Désactivée'"></span>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider" :class="enabled ? 'text-[#7122FA]' : 'text-[#71717A]'" x-text="enabled ? 'Activée' : 'Désactivée'"></span>
                                         <input type="checkbox" name="enabled" value="1" x-model="enabled" hidden>
-                                        <div class="h-5 w-9 rounded-full transition-colors" :class="enabled ? 'bg-indigo-600' : 'bg-slate-200'">
+                                        <div class="h-5 w-9 rounded-full transition-colors" :class="enabled ? 'bg-[#121316]' : 'bg-slate-200'">
                                             <div class="h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform" :class="enabled ? 'translate-x-[18px]' : 'translate-x-0.5'"></div>
                                         </div>
                                     </label>
@@ -776,36 +541,36 @@
 
                                 <div class="grid grid-cols-2 md:grid-cols-5 gap-3" x-show="enabled" x-cloak>
                                     <div>
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Fréquence</label>
-                                        <select name="frequency" x-model="frequency" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Fréquence</label>
+                                        <select name="frequency" x-model="frequency" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                             <option value="daily">Quotidienne</option>
                                             <option value="weekly">Hebdomadaire</option>
                                             <option value="monthly">Mensuelle</option>
                                         </select>
                                     </div>
                                     <div x-show="frequency === 'weekly'">
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Jour</label>
-                                        <select name="day_of_week" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Jour</label>
+                                        <select name="day_of_week" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                             @foreach(['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'] as $i => $d)
                                                 <option value="{{ $i }}" @selected(($sched->day_of_week ?? 1) == $i)>{{ $d }}</option>
                                             @endforeach
                                         </select>
                                     </div>
                                     <div x-show="frequency === 'monthly'">
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Jour du mois</label>
-                                        <input type="number" name="day_of_month" min="1" max="28" value="{{ $sched->day_of_month ?? 1 }}" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Jour du mois</label>
+                                        <input type="number" name="day_of_month" min="1" max="28" value="{{ $sched->day_of_month ?? 1 }}" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Heure</label>
-                                        <input type="number" name="hour" min="0" max="23" value="{{ $sched->hour ?? 2 }}" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Heure</label>
+                                        <input type="number" name="hour" min="0" max="23" value="{{ $sched->hour ?? 2 }}" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Minute</label>
-                                        <input type="number" name="minute" min="0" max="59" value="{{ $sched->minute ?? 0 }}" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Minute</label>
+                                        <input type="number" name="minute" min="0" max="59" value="{{ $sched->minute ?? 0 }}" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Conserver</label>
-                                        <input type="number" name="retention" min="1" max="365" value="{{ $sched->retention ?? 7 }}" class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500" title="Nombre de sauvegardes conservées">
+                                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1">Conserver</label>
+                                        <input type="number" name="retention" min="1" max="365" value="{{ $sched->retention ?? 7 }}" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]" title="Nombre de sauvegardes conservées">
                                     </div>
                                 </div>
                                 {{-- Champs neutres pour enregistrer une planification désactivée sans erreur de validation --}}
@@ -819,7 +584,7 @@
                                 </template>
 
                                 <div class="flex justify-end mt-4">
-                                    <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">Enregistrer</button>
+                                    <button type="submit" class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">Enregistrer</button>
                                 </div>
                             </form>
                         @endforeach
@@ -828,23 +593,23 @@
 
                 {{-- ============ EXPORTS CSV (existant) ============ --}}
                 <div x-show="tab === 'exports'" x-cloak>
-                    <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-sm">
-                        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-                            <div class="rounded-full bg-indigo-50 p-2 text-indigo-600">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-6">
+                        <div class="flex items-center gap-2 border-b border-[#E4E4E7] pb-3">
+                            <div class="rounded-full bg-[#F4EEFF] p-2 text-[#7122FA]">
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             </div>
                             <div>
-                                <h2 class="text-md font-bold text-slate-800 tracking-tight">Exportation des données métiers (CSV)</h2>
-                                <p class="text-[11px] text-slate-500">Extractions consolidées au format CSV compatible Microsoft Excel (UTF-8 BOM, délimiteur « ; »).</p>
+                                <h2 class="text-md font-bold text-[#121316] tracking-tight">Exportation des données métiers (CSV)</h2>
+                                <p class="text-[11px] text-[#52525B]">Extractions consolidées au format CSV compatible Microsoft Excel (UTF-8 BOM, délimiteur « ; »).</p>
                             </div>
                         </div>
                         <div class="mt-6 space-y-4">
-                            <div class="rounded-lg border border-slate-100 bg-slate-50/50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA]/50 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div class="space-y-1">
-                                    <h3 class="text-sm font-bold text-slate-800">Rapport de Supervision des Établissements</h3>
-                                    <p class="text-xs text-slate-500 max-w-xl">Rapport consolidé de tous les établissements (contacts, devise, pays, utilisateurs, réservations).</p>
+                                    <h3 class="text-sm font-bold text-[#121316]">Rapport de Supervision des Établissements</h3>
+                                    <p class="text-xs text-[#52525B] max-w-xl">Rapport consolidé de tous les établissements (contacts, devise, pays, utilisateurs, réservations).</p>
                                 </div>
-                                <a href="{{ route('tech.export.supervision') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-xs">
+                                <a href="{{ route('tech.export.supervision') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-[#121316] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#7122FA] transition shadow-xs">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                     Exporter la Supervision
                                 </a>
@@ -880,13 +645,13 @@
 
                 <div class="flex items-center justify-between gap-4 mb-5">
                     <div>
-                        <h2 class="text-xl font-bold text-slate-800 tracking-tight">Supervision multi-établissements</h2>
-                        <p class="text-xs text-slate-500 mt-1">Vue globale des établissements, utilisateurs, activité et alertes — actualisée automatiquement toutes les 60 secondes.</p>
+                        <h2 class="text-xl font-bold text-[#121316] tracking-tight">Supervision multi-établissements</h2>
+                        <p class="text-xs text-[#52525B] mt-1">Vue globale des établissements, utilisateurs, activité et alertes — actualisée automatiquement toutes les 60 secondes.</p>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
-                        <span class="text-[10px] text-slate-400 font-mono" x-show="data" x-text="data ? 'à ' + data.generated_at : ''"></span>
+                        <span class="text-[10px] text-[#71717A] font-mono" x-show="data" x-text="data ? 'à ' + data.generated_at : ''"></span>
                         <button type="button" @click="refresh()" :disabled="loading"
-                                class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                             <svg class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                             </svg>
@@ -898,7 +663,7 @@
                 {{-- Squelette de chargement (premier affichage) --}}
                 <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     <template x-for="i in 4">
-                        <div class="h-24 rounded-lg border border-slate-200 bg-white shadow-sm animate-pulse"></div>
+                        <div class="h-24 rounded-lg border border-[#E4E4E7] bg-white animate-pulse"></div>
                     </template>
                 </div>
 
@@ -906,47 +671,47 @@
                     <div>
                         {{-- KPI cards --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
-                            <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Établissements actifs</p>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Établissements actifs</p>
                                 <div class="mt-2 flex items-baseline gap-2">
-                                    <span class="text-3xl font-extrabold text-slate-800" x-text="data.counts.establishments_running"></span>
-                                    <span class="text-xs text-slate-400">/ <span x-text="data.counts.establishments_total"></span> opérationnels</span>
+                                    <span class="text-3xl font-extrabold text-[#121316]" x-text="data.counts.establishments_running"></span>
+                                    <span class="text-xs text-[#71717A]">/ <span x-text="data.counts.establishments_total"></span> opérationnels</span>
                                 </div>
                             </div>
-                            <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Utilisateurs actifs</p>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Utilisateurs actifs</p>
                                 <div class="mt-2 flex items-baseline gap-2">
-                                    <span class="text-3xl font-extrabold text-slate-800" x-text="data.counts.users_total"></span>
-                                    <span class="text-xs text-slate-400">tous établissements</span>
+                                    <span class="text-3xl font-extrabold text-[#121316]" x-text="data.counts.users_total"></span>
+                                    <span class="text-xs text-[#71717A]">tous établissements</span>
                                 </div>
                             </div>
-                            <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Réservations du jour</p>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Réservations du jour</p>
                                 <div class="mt-2 flex items-baseline gap-2">
-                                    <span class="text-3xl font-extrabold text-slate-800" x-text="data.counts.bookings_today"></span>
-                                    <span class="text-xs text-slate-400"><span x-text="data.counts.arrivals_today"></span> arrivée(s) prévue(s)</span>
+                                    <span class="text-3xl font-extrabold text-[#121316]" x-text="data.counts.bookings_today"></span>
+                                    <span class="text-xs text-[#71717A]"><span x-text="data.counts.arrivals_today"></span> arrivée(s) prévue(s)</span>
                                 </div>
                             </div>
-                            <div class="rounded-lg border p-5 shadow-sm"
-                                 :class="data.counts.alerts > 0 ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white'">
-                                <p class="text-[10px] font-bold uppercase tracking-wider" :class="data.counts.alerts > 0 ? 'text-red-500' : 'text-slate-400'">Alertes globales</p>
+                            <div class="rounded-lg border p-5"
+                                 :class="data.counts.alerts > 0 ? 'border-red-200 bg-red-50' : 'border-[#E4E4E7] bg-white'">
+                                <p class="text-[10px] font-bold uppercase tracking-wider" :class="data.counts.alerts > 0 ? 'text-red-500' : 'text-[#71717A]'">Alertes globales</p>
                                 <div class="mt-2 flex items-baseline gap-2">
-                                    <span class="text-3xl font-extrabold" :class="data.counts.alerts > 0 ? 'text-red-700' : 'text-slate-800'" x-text="data.counts.alerts"></span>
-                                    <span class="text-xs" :class="data.counts.alerts > 0 ? 'text-red-500' : 'text-slate-400'" x-text="data.counts.alerts > 0 ? 'à traiter' : 'tout est en ordre'"></span>
+                                    <span class="text-3xl font-extrabold" :class="data.counts.alerts > 0 ? 'text-red-700' : 'text-[#121316]'" x-text="data.counts.alerts"></span>
+                                    <span class="text-xs" :class="data.counts.alerts > 0 ? 'text-red-500' : 'text-[#71717A]'" x-text="data.counts.alerts > 0 ? 'à traiter' : 'tout est en ordre'"></span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                             {{-- Tableau des établissements --}}
-                            <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">État des établissements</h3>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-4 border-b border-[#E4E4E7]">
+                                    <h3 class="text-sm font-bold text-[#121316]">État des établissements</h3>
                                 </div>
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-xs">
                                         <thead>
-                                            <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                            <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                                 <th class="px-5 py-3">Établissement</th>
                                                 <th class="px-3 py-3 text-center">App</th>
                                                 <th class="px-3 py-3 text-center">Base</th>
@@ -959,10 +724,10 @@
                                         </thead>
                                         <tbody class="divide-y divide-slate-50">
                                             <template x-for="e in data.establishments" :key="e.id">
-                                                <tr class="hover:bg-slate-50/60 transition">
+                                                <tr class="hover:bg-[#FAFAFA]/60 transition">
                                                     <td class="px-5 py-3">
-                                                        <p class="font-bold text-slate-800" x-text="e.name"></p>
-                                                        <p class="font-mono text-[10px] text-slate-400" x-text="e.slug"></p>
+                                                        <p class="font-bold text-[#121316]" x-text="e.name"></p>
+                                                        <p class="font-mono text-[10px] text-[#71717A]" x-text="e.slug"></p>
                                                     </td>
                                                     <td class="px-3 py-3 text-center">
                                                         <a :href="'{{ \App\Support\PublicUrl::origin() }}:' + e.app_port" target="_blank" class="inline-flex items-center gap-1 hover:opacity-80 transition" :title="'Ouvrir l\'application sur le port ' + e.app_port">
@@ -1009,13 +774,13 @@
                                                                     <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                                                 </a>
                                                             </template>
-                                                            <a :href="e.url" class="font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Fiche →</a>
+                                                            <a :href="e.url" class="font-semibold text-[#7122FA] hover:text-indigo-800 hover:underline">Fiche →</a>
                                                         </div>
                                                     </td>
                                                 </tr>
                                             </template>
                                             <template x-if="data.establishments.length === 0">
-                                                <tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">Aucun établissement.</td></tr>
+                                                <tr><td colspan="8" class="px-5 py-8 text-center text-[#71717A]">Aucun établissement.</td></tr>
                                             </template>
                                         </tbody>
                                     </table>
@@ -1023,9 +788,9 @@
                             </div>
 
                             {{-- Alertes globales --}}
-                            <aside class="rounded-lg border border-slate-200 bg-white shadow-sm self-start overflow-hidden">
-                                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                    <h3 class="text-sm font-bold text-slate-800">Alertes globales</h3>
+                            <aside class="rounded-lg border border-[#E4E4E7] bg-white self-start overflow-hidden">
+                                <div class="px-5 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-[#121316]">Alertes globales</h3>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
                                           :class="data.counts.alerts > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'"
                                           x-text="data.counts.alerts"></span>
@@ -1034,7 +799,7 @@
                                     <template x-if="data.alerts.length === 0">
                                         <div class="px-5 py-8 text-center">
                                             <p class="text-xs font-bold text-emerald-600">✓ Aucune alerte</p>
-                                            <p class="text-[10px] text-slate-400 mt-1">Tous les établissements sont opérationnels.</p>
+                                            <p class="text-[10px] text-[#71717A] mt-1">Tous les établissements sont opérationnels.</p>
                                         </div>
                                     </template>
                                     <template x-for="a in data.alerts">
@@ -1105,8 +870,8 @@
                     },
                     setPeriod(p) { this.period = p; this.load(); },
                     trendClass(t) {
-                        if (!t) return 'text-slate-400';
-                        return t.direction === 'up' ? 'text-emerald-600' : (t.direction === 'down' ? 'text-red-600' : 'text-slate-400');
+                        if (!t) return 'text-[#71717A]';
+                        return t.direction === 'up' ? 'text-emerald-600' : (t.direction === 'down' ? 'text-red-600' : 'text-[#71717A]');
                     },
                     areaPath(values, w, h) {
                         if (!values || values.length === 0) return '';
@@ -1141,28 +906,28 @@
                 {{-- En-tête compact + sélecteur de période + plage personnalisée --}}
                 <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
                     <div class="flex items-center gap-3">
-                        <h1 class="text-xl font-extrabold tracking-tight text-slate-800">Vue d'ensemble</h1>
+                        <h1 class="text-xl font-extrabold tracking-tight text-[#121316]">Vue d'ensemble</h1>
                         <template x-if="data?.range_label">
-                            <span class="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded" x-text="data.range_label"></span>
+                            <span class="text-xs font-mono text-[#52525B] bg-white border border-[#E4E4E7] px-2 py-0.5 rounded" x-text="data.range_label"></span>
                         </template>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                        <div class="inline-flex rounded-lg border border-[#E4E4E7] bg-[#F3F4F6] p-0.5">
                             <template x-for="(label, key) in periods" :key="key">
                                 <button type="button" @click="setPeriod(key)"
                                         class="px-2.5 py-1 text-xs font-semibold rounded-md transition"
-                                        :class="period === key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'"
+                                        :class="period === key ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:text-[#121316]'"
                                         x-text="label"></button>
                             </template>
                         </div>
-                        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs">
+                        <div class="flex items-center gap-1 bg-white border border-[#E4E4E7] rounded-lg px-2 py-1 text-xs">
                             <input type="date" x-model="customFrom" class="border-0 p-0 text-xs focus:ring-0">
-                            <span class="text-slate-400">→</span>
+                            <span class="text-[#71717A]">→</span>
                             <input type="date" x-model="customTo" class="border-0 p-0 text-xs focus:ring-0">
-                            <button type="button" @click="setPeriod('custom')" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">OK</button>
+                            <button type="button" @click="setPeriod('custom')" class="px-2 py-0.5 rounded bg-[#121316] text-white font-semibold">OK</button>
                         </div>
                         <button type="button" @click="load()" :disabled="loading"
-                                class="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50" title="Actualiser">
+                                class="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#FAFAFA]" title="Actualiser">
                             <svg class="h-4 w-4" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                         </button>
                     </div>
@@ -1180,64 +945,64 @@
                             </div>
                         </template>
 
-                        {{-- 6 KPI Exécutifs exacts --}}
-                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
-                            <div class="rounded-xl bg-indigo-600 text-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-indigo-100">CA exact</p>
-                                <p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.totals.revenue.total)"></p>
-                                <p class="text-[10px] text-indigo-100 mt-1" x-show="data.revenue_trend">
+                        {{-- 6 KPI Exécutifs exacts (bandeau minimaliste 1px) --}}
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border border-[#E4E4E7] rounded-xl bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7] mb-5">
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">CA exact</p>
+                                <p class="text-lg font-bold tabular-nums font-mono text-[#7122FA] mt-1" x-text="fmt(data.totals.revenue.total)"></p>
+                                <p class="text-[11px] mt-1 font-medium" :class="data.revenue_trend?.direction==='up'?'text-emerald-600':(data.revenue_trend?.direction==='down'?'text-red-600':'text-[#71717A]')" x-show="data.revenue_trend">
                                     <span x-text="data.revenue_trend.direction==='up'?'▲ +':(data.revenue_trend.direction==='down'?'▼ -':'= ')"></span>
                                     <span x-text="data.revenue_trend.pct + '%'"></span>
                                 </p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-slate-400">Dépenses / Net</p>
-                                <p class="text-xl font-extrabold font-mono mt-1" :class="data.totals.net >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="fmt(data.totals.net)"></p>
-                                <p class="text-[10px] text-amber-700 mt-1 font-mono">Sorties : <span x-text="fmt(data.totals.expenses)"></span></p>
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">Dépenses / Net</p>
+                                <p class="text-lg font-bold tabular-nums font-mono mt-1" :class="data.totals.net >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="fmt(data.totals.net)"></p>
+                                <p class="text-[11px] text-[#71717A] mt-1 font-mono tabular-nums">Sorties : <span x-text="fmt(data.totals.expenses)"></span></p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">
                                     Trésorerie
                                     <x-kpi-legend label="Trésorerie comptable" description="Soldes cumulés des comptes de classe 5 (Banques, Caisses, Mobile Money)." />
                                 </p>
-                                <p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.treasury_total)"></p>
-                                <p class="text-[10px] text-slate-400 mt-1" x-text="data.currency"></p>
+                                <p class="text-lg font-bold tabular-nums font-mono text-[#121316] mt-1" x-text="fmt(data.totals.treasury_total)"></p>
+                                <p class="text-[11px] text-[#71717A] mt-1" x-text="data.currency"></p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">
                                     TO / RevPAR
                                     <x-kpi-legend label="TO, ADR & RevPAR" description="TO = % nuitées vendues sur le parc vendable. ADR = tarif moyen vendu. RevPAR = CA hébergement / chambres vendables." />
                                 </p>
-                                <p class="text-xl font-extrabold text-slate-800 mt-1"><span x-text="data.occupancy_rate"></span>%</p>
-                                <p class="text-[10px] text-slate-500 mt-1 font-mono">RevPAR <span x-text="fmt(data.totals.revpar)"></span> · ADR <span x-text="fmt(data.totals.adr)"></span></p>
+                                <p class="text-lg font-bold tabular-nums text-[#121316] mt-1"><span x-text="data.occupancy_rate"></span>%</p>
+                                <p class="text-[10.5px] text-[#71717A] mt-1 font-mono tabular-nums">RevPAR <span x-text="fmt(data.totals.revpar)"></span> · ADR <span x-text="fmt(data.totals.adr)"></span></p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">
                                     Créances / Dettes
                                     <x-kpi-legend label="Créances & Dettes" description="Factures clients restant dues vs factures fournisseurs validées restant à payer." />
                                 </p>
-                                <p class="text-sm font-extrabold font-mono text-red-600 mt-1" x-text="fmt(data.totals.receivables_due) + ' dû'"></p>
-                                <p class="text-[11px] font-mono text-amber-700 mt-1" x-text="fmt(data.totals.payables_due) + ' fourn.'"></p>
+                                <p class="text-sm font-bold tabular-nums font-mono text-red-600 mt-1" x-text="fmt(data.totals.receivables_due) + ' dû'"></p>
+                                <p class="text-[11px] font-mono tabular-nums text-amber-700 mt-1" x-text="fmt(data.totals.payables_due) + ' fourn.'"></p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                                <p class="text-[10px] font-bold uppercase text-slate-400">
+                            <div class="p-4">
+                                <p class="text-[11px] font-medium text-[#71717A]">
                                     Écart de caisse
                                     <x-kpi-legend label="Écart théorique" description="Différence cumulée entre le montant déclaré par les caissiers et le solde théorique calculé." />
                                 </p>
-                                <p class="text-xl font-extrabold font-mono mt-1" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : (data.totals.cash_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(data.totals.cash_discrepancy)"></p>
-                                <p class="text-[10px] text-slate-400 mt-1"><span x-text="data.count_reachable + '/' + data.count_total"></span> en ligne</p>
+                                <p class="text-lg font-bold tabular-nums font-mono mt-1" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : (data.totals.cash_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(data.totals.cash_discrepancy)"></p>
+                                <p class="text-[11px] text-[#71717A] mt-1"><span x-text="data.count_reachable + '/' + data.count_total"></span> en ligne</p>
                             </div>
                         </div>
 
                         {{-- Situation détaillée par établissement (tableau exécutif immédiat) --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-5">
-                            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                                <h3 class="text-sm font-bold text-slate-800">Situation par établissement</h3>
-                                <a href="{{ route('business.control') }}" class="text-xs font-bold text-indigo-600 hover:underline">Contrôle & Interpellations →</a>
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden mb-5">
+                            <div class="px-5 py-3.5 border-b border-[#E4E4E7] flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-[#121316]">Situation par établissement</h3>
+                                <a href="{{ route('business.control') }}" class="text-xs font-bold text-[#7122FA] hover:underline">Contrôle & Interpellations →</a>
                             </div>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs">
-                                    <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
+                                    <thead class="bg-[#FAFAFA] text-[10px] font-bold text-[#52525B] uppercase border-b border-[#E4E4E7]">
                                         <tr>
                                             <th class="px-4 py-2.5 text-left">Établissement</th>
                                             <th class="px-3 py-2.5 text-right">CA exact</th>
@@ -1251,29 +1016,29 @@
                                             <th class="px-4 py-2.5 text-right">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-100">
+                                    <tbody class="divide-y divide-[#E4E4E7]">
                                         <template x-for="e in data.establishments" :key="e.id">
-                                            <tr class="hover:bg-slate-50">
+                                            <tr class="hover:bg-[#FAFAFA]">
                                                 <td class="px-4 py-2.5">
-                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="font-bold text-indigo-700 hover:underline" x-text="e.name"></a>
+                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="font-bold text-[#7122FA] hover:underline" x-text="e.name"></a>
                                                     <template x-if="!e.reachable"><span class="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600">HORS LIGNE</span></template>
                                                 </td>
-                                                <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-800" x-text="e.reachable ? fmt(e.revenue) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono font-bold text-[#121316]" x-text="e.reachable ? fmt(e.revenue) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-right font-mono text-amber-700" x-text="e.reachable ? fmt(e.expenses) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-right font-mono font-bold" :class="(e.net||0) >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="e.reachable ? fmt(e.net) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-right font-mono text-slate-600" x-text="e.reachable ? (e.occupancy + '% · ' + fmt(e.revpar)) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-right font-mono text-slate-700" x-text="e.reachable ? fmt(e.treasury_total) : '—'"></td>
-                                                <td class="px-3 py-2.5 text-right font-mono" :class="(e.receivables_due||0) > 0 ? 'text-red-600 font-bold' : 'text-slate-500'" x-text="e.reachable ? fmt(e.receivables_due) : '—'"></td>
+                                                <td class="px-3 py-2.5 text-right font-mono" :class="(e.receivables_due||0) > 0 ? 'text-red-600 font-bold' : 'text-[#52525B]'" x-text="e.reachable ? fmt(e.receivables_due) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-right font-mono font-bold" :class="(e.cash_gap||0) < 0 ? 'text-red-600' : ((e.cash_gap||0) > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="e.reachable ? fmt(e.cash_gap) : '—'"></td>
                                                 <td class="px-3 py-2.5 text-center">
                                                     <template x-if="e.reachable && e.alerts > 0"><span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold" x-text="e.alerts"></span></template>
                                                     <template x-if="e.reachable && e.alerts === 0"><span class="text-emerald-600 font-bold">✓</span></template>
                                                 </td>
                                                 <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="text-[11px] font-semibold text-slate-600 hover:text-indigo-700 mr-2">Détails</a>
+                                                    <a :href="`{{ url('business/establishments') }}/${e.id}`" class="text-[11px] font-semibold text-slate-600 hover:text-[#7122FA] mr-2">Détails</a>
                                                     <button x-show="e.reachable" type="button"
                                                             @click="interpellate({ tenant_id: e.id, category: 'general', metric_label: 'Résultat net', captured_amount: e.net, title: 'Point direction — ' + e.name })"
-                                                            class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100">
+                                                            class="px-2 py-0.5 rounded bg-[#F4EEFF] text-[#7122FA] font-bold hover:bg-[#F4EEFF]">
                                                         Interpeller
                                                     </button>
                                                 </td>
@@ -1286,9 +1051,9 @@
 
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                             {{-- Graphe & Répartition --}}
-                            <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                                    <h3 class="text-sm font-bold text-slate-800">Évolution CA</h3>
+                            <div class="lg:col-span-2 rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-3 border-b border-[#E4E4E7] flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-[#121316]">Évolution CA</h3>
                                     <div class="flex items-center gap-3 text-[11px] font-mono text-slate-600">
                                         <span>Hôtel: <strong x-text="fmt(data.totals.revenue.hotel)"></strong></span>
                                         <span>Resto: <strong x-text="fmt(data.totals.revenue.restaurant)"></strong></span>
@@ -1300,44 +1065,44 @@
                                     <template x-if="chart && chartTotals.length > 0 && chartTotals.some(v => v > 0)">
                                         <div>
                                             <svg viewBox="0 0 600 170" class="w-full h-40" preserveAspectRatio="none">
-                                                <defs><linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.25"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>
+                                                <defs><linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7122FA" stop-opacity="0.25"/><stop offset="100%" stop-color="#7122FA" stop-opacity="0"/></linearGradient></defs>
                                                 <path :d="areaPath(chartTotals, 600, 170)" fill="url(#revGrad)"></path>
-                                                <path :d="linePath(chartTotals, 600, 170)" fill="none" stroke="#6366f1" stroke-width="2.5"></path>
+                                                <path :d="linePath(chartTotals, 600, 170)" fill="none" stroke="#7122FA" stroke-width="2.5"></path>
                                             </svg>
-                                            <div class="flex justify-between text-[9px] text-slate-400 mt-1">
+                                            <div class="flex justify-between text-[9px] text-[#71717A] mt-1">
                                                 <span x-text="chart.labels[0] ?? ''"></span>
                                                 <span x-text="chart.labels[chart.labels.length-1] ?? ''"></span>
                                             </div>
                                         </div>
                                     </template>
                                     <template x-if="chart && (chartTotals.length === 0 || !chartTotals.some(v => v > 0))">
-                                        <div class="h-40 flex items-center justify-center text-xs text-slate-400">Aucun revenu.</div>
+                                        <div class="h-40 flex items-center justify-center text-xs text-[#71717A]">Aucun revenu.</div>
                                     </template>
                                 </div>
                             </div>
 
                             {{-- Alertes actionnables --}}
-                            <div class="rounded-xl border shadow-sm overflow-hidden bg-white" :class="data.alerts.length > 0 ? 'border-red-200' : 'border-slate-200'">
-                                <div class="px-5 py-3 border-b flex items-center justify-between" :class="data.alerts.length > 0 ? 'border-red-100 bg-red-50/50' : 'border-slate-100'">
-                                    <h3 class="text-sm font-bold text-slate-800">Alertes détectées</h3>
+                            <div class="rounded-xl border overflow-hidden bg-white" :class="data.alerts.length > 0 ? 'border-red-200' : 'border-[#E4E4E7]'">
+                                <div class="px-5 py-3 border-b flex items-center justify-between" :class="data.alerts.length > 0 ? 'border-red-100 bg-red-50/50' : 'border-[#E4E4E7]'">
+                                    <h3 class="text-sm font-bold text-[#121316]">Alertes détectées</h3>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="data.alerts.length > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'" x-text="data.alerts.length"></span>
                                 </div>
-                                <div class="max-h-[280px] overflow-y-auto divide-y divide-slate-100">
+                                <div class="max-h-[280px] overflow-y-auto divide-y divide-[#E4E4E7]">
                                     <template x-for="(a, idx) in data.alerts" :key="idx">
                                         <div class="px-4 py-2.5 flex items-start justify-between gap-2 text-xs">
                                             <div class="min-w-0">
-                                                <p class="font-bold text-slate-800"><span x-text="a.establishment"></span> · <span x-text="a.title"></span></p>
-                                                <p class="text-[11px] text-slate-500 mt-0.5" x-text="a.message"></p>
+                                                <p class="font-bold text-[#121316]"><span x-text="a.establishment"></span> · <span x-text="a.title"></span></p>
+                                                <p class="text-[11px] text-[#52525B] mt-0.5" x-text="a.message"></p>
                                             </div>
                                             <button type="button"
                                                     @click="interpellate({ tenant_id: a.tenant_id, director_name: a.director || '', category: a.category || 'general', captured_amount: a.amount ?? null, title: a.title, note: a.message })"
-                                                    class="shrink-0 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100">
+                                                    class="shrink-0 px-2 py-0.5 rounded bg-[#F4EEFF] text-[#7122FA] font-bold hover:bg-[#F4EEFF]">
                                                 Interpeller
                                             </button>
                                         </div>
                                     </template>
                                     <template x-if="data.alerts.length === 0">
-                                        <div class="p-8 text-center text-xs text-slate-400">Aucune anomalie détectée.</div>
+                                        <div class="p-8 text-center text-xs text-[#71717A]">Aucune anomalie détectée.</div>
                                     </template>
                                 </div>
                             </div>
@@ -1353,7 +1118,7 @@
                     period: 'month', loading: true, data: null,
                     sortBy: 'revenue',
                     periods: { today:'Aujourd\'hui', week:'Semaine', month:'Mois', year:'Année' },
-                    palette: ['#6366f1','#f59e0b','#10b981','#ef4444','#0ea5e9','#8b5cf6','#f97316','#14b8a6'],
+                    palette: ['#7122FA','#f59e0b','#10b981','#ef4444','#0ea5e9','#8b5cf6','#f97316','#14b8a6'],
                     fmt(c) {
                         const v = (c || 0) / 100;
                         const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
@@ -1397,12 +1162,12 @@
                 {{-- En-tête --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Statistiques</h1>
-                        <p class="text-xs text-slate-500 mt-1">Comparez vos établissements, comprenez vos forces et repérez ce qui décroche.</p>
+                        <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Statistiques</h1>
+                        <p class="text-xs text-[#52525B] mt-1">Comparez vos établissements, comprenez vos forces et repérez ce qui décroche.</p>
                     </div>
-                    <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                    <div class="inline-flex rounded-lg border border-[#E4E4E7] bg-[#F3F4F6] p-0.5">
                         <template x-for="(label,key) in periods" :key="key">
-                            <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
+                            <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:text-[#121316]'" x-text="label"></button>
                         </template>
                     </div>
                 </div>
@@ -1410,7 +1175,7 @@
                 <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6"><template x-for="i in 4" :key="i"><div class="h-24 rounded-xl bg-slate-100 animate-pulse"></div></template></div>
 
                 <template x-if="data && data.count === 0">
-                    <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-400">
+                    <div class="rounded-xl border border-[#E4E4E7] bg-white p-10 text-center text-sm text-[#71717A]">
                         Aucun établissement en ligne pour établir des statistiques.
                         <template x-if="data.unreachable && data.unreachable.length"><p class="text-xs text-amber-600 mt-2">Hors ligne : <span x-text="data.unreachable.join(', ')"></span></p></template>
                     </div>
@@ -1420,23 +1185,23 @@
                     <div>
                         {{-- KPI analytiques dérivés --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Revenu moyen / établissement</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmt(data.derived.avg_revenue)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Revenu moyen / établissement</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="fmt(data.derived.avg_revenue)"></span> <span class="text-xs text-[#71717A]" x-text="data.currency"></span></p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Panier moyen</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmt(data.derived.avg_basket)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                                <p class="text-[11px] text-slate-400 mt-2">par réservation</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Panier moyen</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="fmt(data.derived.avg_basket)"></span> <span class="text-xs text-[#71717A]" x-text="data.currency"></span></p>
+                                <p class="text-[11px] text-[#71717A] mt-2">par réservation</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Occupation moyenne</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="data.derived.avg_occupancy"></span>%</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Occupation moyenne</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="data.derived.avg_occupancy"></span>%</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Revenu par chambre</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmt(data.derived.revenue_per_room)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                                <p class="text-[11px] text-slate-400 mt-2">tous établissements</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Revenu par chambre</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="fmt(data.derived.revenue_per_room)"></span> <span class="text-xs text-[#71717A]" x-text="data.currency"></span></p>
+                                <p class="text-[11px] text-[#71717A] mt-2">tous établissements</p>
                             </div>
                         </div>
 
@@ -1445,28 +1210,28 @@
                             <template x-if="data.rankings.top">
                                 <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
                                     <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">🏆 Meilleur revenu</p>
-                                    <p class="text-sm font-bold text-slate-800 mt-1.5" x-text="data.rankings.top.name"></p>
-                                    <p class="text-xs text-slate-500"><span x-text="fmt(data.rankings.top.revenue)"></span> <span x-text="data.currency"></span></p>
+                                    <p class="text-sm font-bold text-[#121316] mt-1.5" x-text="data.rankings.top.name"></p>
+                                    <p class="text-xs text-[#52525B]"><span x-text="fmt(data.rankings.top.revenue)"></span> <span x-text="data.currency"></span></p>
                                 </div>
                             </template>
                             <template x-if="data.rankings.flop">
                                 <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
                                     <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">⚠ Revenu le plus faible</p>
-                                    <p class="text-sm font-bold text-slate-800 mt-1.5" x-text="data.rankings.flop.name"></p>
-                                    <p class="text-xs text-slate-500"><span x-text="fmt(data.rankings.flop.revenue)"></span> <span x-text="data.currency"></span></p>
+                                    <p class="text-sm font-bold text-[#121316] mt-1.5" x-text="data.rankings.flop.name"></p>
+                                    <p class="text-xs text-[#52525B]"><span x-text="fmt(data.rankings.flop.revenue)"></span> <span x-text="data.currency"></span></p>
                                 </div>
                             </template>
                             <template x-if="data.rankings.top_riser">
                                 <div class="rounded-xl border border-emerald-200 bg-white p-4">
                                     <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">▲ Plus forte hausse</p>
-                                    <p class="text-sm font-bold text-slate-800 mt-1.5" x-text="data.rankings.top_riser.name"></p>
+                                    <p class="text-sm font-bold text-[#121316] mt-1.5" x-text="data.rankings.top_riser.name"></p>
                                     <p class="text-xs font-semibold text-emerald-600" x-text="'+' + data.rankings.top_riser.trend_raw + '%'"></p>
                                 </div>
                             </template>
                             <template x-if="data.rankings.top_faller && data.rankings.top_faller.trend_raw < 0">
                                 <div class="rounded-xl border border-red-200 bg-white p-4">
                                     <p class="text-[10px] font-bold uppercase tracking-wider text-red-600">▼ Plus forte baisse</p>
-                                    <p class="text-sm font-bold text-slate-800 mt-1.5" x-text="data.rankings.top_faller.name"></p>
+                                    <p class="text-sm font-bold text-[#121316] mt-1.5" x-text="data.rankings.top_faller.name"></p>
                                     <p class="text-xs font-semibold text-red-600" x-text="data.rankings.top_faller.trend_raw + '%'"></p>
                                     <p class="text-[10px] text-red-500/70 mt-0.5">À investiguer avec le directeur</p>
                                 </div>
@@ -1474,15 +1239,15 @@
                         </div>
 
                         {{-- Évolution comparée (multi-courbes) --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6">
-                            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden mb-6">
+                            <div class="px-5 py-4 border-b border-[#E4E4E7] flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800">Évolution comparée du chiffre d'affaires</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Une courbe par établissement — visualisez les trajectoires</p>
+                                    <h3 class="text-sm font-bold text-[#121316]">Évolution comparée du chiffre d'affaires</h3>
+                                    <p class="text-[10px] text-[#71717A] mt-0.5">Une courbe par établissement — visualisez les trajectoires</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-3 text-[10px]">
                                     <template x-for="(e,i) in data.establishments" :key="e.id">
-                                        <span class="flex items-center gap-1 text-slate-500"><span class="h-2 w-2 rounded-full" :style="`background:${color(i)}`"></span><span x-text="e.name"></span></span>
+                                        <span class="flex items-center gap-1 text-[#52525B]"><span class="h-2 w-2 rounded-full" :style="`background:${color(i)}`"></span><span x-text="e.name"></span></span>
                                     </template>
                                 </div>
                             </div>
@@ -1494,35 +1259,35 @@
                                                 <path :d="linePath(e.series, 600, 200, chartMax)" fill="none" :stroke="color(i)" stroke-width="2" stroke-linejoin="round" opacity="0.9"></path>
                                             </template>
                                         </svg>
-                                        <div class="flex justify-between text-[9px] text-slate-400 mt-1.5">
+                                        <div class="flex justify-between text-[9px] text-[#71717A] mt-1.5">
                                             <span x-text="data.labels[0] ?? ''"></span>
                                             <span x-text="data.labels[Math.floor(data.labels.length/2)] ?? ''"></span>
                                             <span x-text="data.labels[data.labels.length-1] ?? ''"></span>
                                         </div>
                                     </div>
                                 </template>
-                                <template x-if="!data.labels || !data.labels.length"><div class="h-52 flex items-center justify-center text-xs text-slate-400">Pas de données d'évolution sur cette période.</div></template>
+                                <template x-if="!data.labels || !data.labels.length"><div class="h-52 flex items-center justify-center text-xs text-[#71717A]">Pas de données d'évolution sur cette période.</div></template>
                             </div>
                         </div>
 
                         {{-- Comparaison détaillée --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6">
-                            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden mb-6">
+                            <div class="px-5 py-4 border-b border-[#E4E4E7] flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800">Comparaison des établissements</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Cliquez une colonne pour trier</p>
+                                    <h3 class="text-sm font-bold text-[#121316]">Comparaison des établissements</h3>
+                                    <p class="text-[10px] text-[#71717A] mt-0.5">Cliquez une colonne pour trier</p>
                                 </div>
-                                <div class="flex items-center gap-1 text-[10px] text-slate-500">
+                                <div class="flex items-center gap-1 text-[10px] text-[#52525B]">
                                     <span>Trier :</span>
-                                    <button @click="sortBy='revenue'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='revenue'?'bg-indigo-100 text-indigo-700':'hover:bg-slate-100'">Revenu</button>
-                                    <button @click="sortBy='occupancy'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='occupancy'?'bg-indigo-100 text-indigo-700':'hover:bg-slate-100'">Occupation</button>
-                                    <button @click="sortBy='revenue_per_room'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='revenue_per_room'?'bg-indigo-100 text-indigo-700':'hover:bg-slate-100'">Rev/chambre</button>
+                                    <button @click="sortBy='revenue'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='revenue'?'bg-[#F4EEFF] text-[#7122FA]':'hover:bg-[#F3F4F6]'">Revenu</button>
+                                    <button @click="sortBy='occupancy'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='occupancy'?'bg-[#F4EEFF] text-[#7122FA]':'hover:bg-[#F3F4F6]'">Occupation</button>
+                                    <button @click="sortBy='revenue_per_room'" class="px-2 py-1 rounded font-semibold" :class="sortBy==='revenue_per_room'?'bg-[#F4EEFF] text-[#7122FA]':'hover:bg-[#F3F4F6]'">Rev/chambre</button>
                                 </div>
                             </div>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs">
                                     <thead>
-                                        <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                        <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                             <th class="px-5 py-3">Établissement</th>
                                             <th class="px-3 py-3">Revenu</th>
                                             <th class="px-3 py-3 text-right">Tendance</th>
@@ -1534,18 +1299,18 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-50">
                                         <template x-for="e in sorted" :key="e.id">
-                                            <tr class="hover:bg-slate-50/60 transition">
-                                                <td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap" x-text="e.name"></td>
+                                            <tr class="hover:bg-[#FAFAFA]/60 transition">
+                                                <td class="px-5 py-3 font-bold text-[#121316] whitespace-nowrap" x-text="e.name"></td>
                                                 <td class="px-3 py-3 min-w-[160px]">
                                                     <div class="flex items-center gap-2">
                                                         <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
-                                                            <div class="h-full bg-indigo-500 rounded-full" :style="`width:${(e.revenue/maxRevenue*100)}%`"></div>
+                                                            <div class="h-full bg-[#7122FA] rounded-full" :style="`width:${(e.revenue/maxRevenue*100)}%`"></div>
                                                         </div>
-                                                        <span class="font-bold text-slate-800 whitespace-nowrap" x-text="fmt(e.revenue)"></span>
+                                                        <span class="font-bold text-[#121316] whitespace-nowrap" x-text="fmt(e.revenue)"></span>
                                                     </div>
                                                 </td>
                                                 <td class="px-3 py-3 text-right">
-                                                    <span class="font-semibold" :class="e.trend.direction==='up'?'text-emerald-600':(e.trend.direction==='down'?'text-red-600':'text-slate-400')">
+                                                    <span class="font-semibold" :class="e.trend.direction==='up'?'text-emerald-600':(e.trend.direction==='down'?'text-red-600':'text-[#71717A]')">
                                                         <span x-text="e.trend.direction==='up'?'▲':(e.trend.direction==='down'?'▼':'–')"></span><span x-text="e.trend.pct+'%'"></span>
                                                     </span>
                                                 </td>
@@ -1561,14 +1326,14 @@
                         </div>
 
                         {{-- Mix de revenus par établissement --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
+                            <div class="px-5 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800">Mix de revenus</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">D'où vient l'argent de chaque établissement</p>
+                                    <h3 class="text-sm font-bold text-[#121316]">Mix de revenus</h3>
+                                    <p class="text-[10px] text-[#71717A] mt-0.5">D'où vient l'argent de chaque établissement</p>
                                 </div>
-                                <div class="flex items-center gap-3 text-[10px] text-slate-500">
-                                    <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Hôtel</span>
+                                <div class="flex items-center gap-3 text-[10px] text-[#52525B]">
+                                    <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#7122FA]"></span>Hôtel</span>
                                     <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Resto</span>
                                     <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Boutique</span>
                                 </div>
@@ -1578,10 +1343,10 @@
                                     <div>
                                         <div class="flex items-center justify-between text-xs mb-1">
                                             <span class="font-semibold text-slate-700" x-text="e.name"></span>
-                                            <span class="text-slate-400"><span x-text="fmt(e.revenue)"></span> <span x-text="data.currency"></span></span>
+                                            <span class="text-[#71717A]"><span x-text="fmt(e.revenue)"></span> <span x-text="data.currency"></span></span>
                                         </div>
                                         <div class="flex h-3 rounded-full overflow-hidden bg-slate-100">
-                                            <div class="bg-indigo-500 h-full" :style="`width:${e.revenue>0?(e.by_pole.hotel/e.revenue*100):0}%`"></div>
+                                            <div class="bg-[#7122FA] h-full" :style="`width:${e.revenue>0?(e.by_pole.hotel/e.revenue*100):0}%`"></div>
                                             <div class="bg-amber-500 h-full" :style="`width:${e.revenue>0?(e.by_pole.restaurant/e.revenue*100):0}%`"></div>
                                             <div class="bg-emerald-500 h-full" :style="`width:${e.revenue>0?(e.by_pole.shop/e.revenue*100):0}%`"></div>
                                         </div>
@@ -1590,7 +1355,7 @@
                             </div>
                         </div>
 
-                        <p class="text-[10px] text-slate-400 mt-4 text-right">Dernière actualisation : <span x-text="data.generated_at"></span></p>
+                        <p class="text-[10px] text-[#71717A] mt-4 text-right">Dernière actualisation : <span x-text="data.generated_at"></span></p>
                     </div>
                 </template>
 
@@ -1608,7 +1373,7 @@
                     period: 'month', loading: true, data: null,
                     periods: { today:'Aujourd\'hui', week:'Semaine', month:'Mois', year:'Année' },
                     rfmMeta: {
-                        champions:    { label:'Champions',    color:'#4f46e5', hint:'Récents, fréquents, gros paniers' },
+                        champions:    { label:'Champions',    color:'#7122FA', hint:'Récents, fréquents, gros paniers' },
                         fideles:      { label:'Fidèles',      color:'#16a34a', hint:'Reviennent régulièrement' },
                         prometteurs:  { label:'Prometteurs',  color:'#0ea5e9', hint:'Deuxième séjour récent' },
                         nouveaux:     { label:'Nouveaux',     color:'#f59e0b', hint:'Première visite récente' },
@@ -1616,7 +1381,7 @@
                         endormis:     { label:'Endormis',     color:'#94a3b8', hint:'Plus d\'un an sans séjour' },
                         occasionnels: { label:'Occasionnels', color:'#cbd5e1', hint:'Passage unique et ancien' },
                     },
-                    contColor: { 'Afrique':'#4f46e5','Europe':'#0ea5e9','Amériques':'#16a34a','Asie':'#f59e0b','Océanie':'#ec4899','Inconnu':'#94a3b8' },
+                    contColor: { 'Afrique':'#7122FA','Europe':'#0ea5e9','Amériques':'#16a34a','Asie':'#f59e0b','Océanie':'#ec4899','Inconnu':'#94a3b8' },
                     fmt(c) {
                         const v = (c || 0) / 100;
                         const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
@@ -1667,12 +1432,12 @@
                 {{-- En-tête --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Clients</h1>
-                        <p class="text-xs text-slate-500 mt-1">Qui sont vos meilleurs clients, lesquels rapportent le plus, et d'où viennent-ils.</p>
+                        <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Clients</h1>
+                        <p class="text-xs text-[#52525B] mt-1">Qui sont vos meilleurs clients, lesquels rapportent le plus, et d'où viennent-ils.</p>
                     </div>
-                    <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                    <div class="inline-flex rounded-lg border border-[#E4E4E7] bg-[#F3F4F6] p-0.5">
                         <template x-for="(label,key) in periods" :key="key">
-                            <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
+                            <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:text-[#121316]'" x-text="label"></button>
                         </template>
                     </div>
                 </div>
@@ -1680,9 +1445,9 @@
                 <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-5 gap-4 mb-6"><template x-for="i in 5" :key="i"><div class="h-24 rounded-xl bg-slate-100 animate-pulse"></div></template></div>
 
                 <template x-if="data && data.count === 0">
-                    <div class="rounded-xl border border-slate-200 bg-white p-10 text-center">
-                        <p class="text-sm text-slate-500 font-semibold">Aucune donnée client disponible.</p>
-                        <p class="text-xs text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+                    <div class="rounded-xl border border-[#E4E4E7] bg-white p-10 text-center">
+                        <p class="text-sm text-[#52525B] font-semibold">Aucune donnée client disponible.</p>
+                        <p class="text-xs text-[#71717A] mt-2 max-w-md mx-auto leading-relaxed">
                             Vérifiez que vos établissements sont démarrés et qu'ils tournent sur une version de l'application prenant en charge l'analyse de la clientèle — sinon, mettez-les à jour depuis l'espace technique.
                         </p>
                         <template x-if="data.unreachable && data.unreachable.length">
@@ -1706,63 +1471,63 @@
 
                         {{-- KPI --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Base clients</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none" x-text="new Intl.NumberFormat('fr-FR').format(data.totals.customers)"></p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Base clients</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none" x-text="new Intl.NumberFormat('fr-FR').format(data.totals.customers)"></p>
                                 <p class="text-[11px] text-emerald-600 mt-2 font-semibold">+<span x-text="data.totals.new"></span> nouveaux</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Taux de retour</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="data.totals.repeat_rate"></span>%</p>
-                                <p class="text-[11px] text-slate-400 mt-2">clients revenus au moins 2 fois</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Taux de retour</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="data.totals.repeat_rate"></span>%</p>
+                                <p class="text-[11px] text-[#71717A] mt-2">clients revenus au moins 2 fois</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Valeur vie moyenne</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmtShort(data.totals.avg_ltv)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                                <p class="text-[11px] text-slate-400 mt-2">cumul par client</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Valeur vie moyenne</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="fmtShort(data.totals.avg_ltv)"></span> <span class="text-xs text-[#71717A]" x-text="data.currency"></span></p>
+                                <p class="text-[11px] text-[#71717A] mt-2">cumul par client</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Panier moyen</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="fmtShort(data.totals.avg_basket)"></span> <span class="text-xs text-slate-400" x-text="data.currency"></span></p>
-                                <p class="text-[11px] text-slate-400 mt-2">par séjour</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Panier moyen</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="fmtShort(data.totals.avg_basket)"></span> <span class="text-xs text-[#71717A]" x-text="data.currency"></span></p>
+                                <p class="text-[11px] text-[#71717A] mt-2">par séjour</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Clients internationaux</p>
-                                <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="data.totals.international_share"></span>%</p>
-                                <p class="text-[11px] text-slate-400 mt-2"><span x-text="data.totals.countries"></span> pays représentés</p>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#71717A]">Clients internationaux</p>
+                                <p class="text-2xl font-extrabold text-[#121316] mt-2 leading-none"><span x-text="data.totals.international_share"></span>%</p>
+                                <p class="text-[11px] text-[#71717A] mt-2"><span x-text="data.totals.countries"></span> pays représentés</p>
                             </div>
                         </div>
 
                         {{-- Carte du monde + marchés émetteurs --}}
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-                            <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div class="lg:col-span-2 rounded-xl border border-[#E4E4E7] bg-white p-5">
                                 <div class="flex items-baseline justify-between mb-1">
-                                    <h3 class="text-sm font-bold text-slate-800">D'où viennent vos clients</h3>
-                                    <span class="text-[10px] text-slate-400">intensité = nombre de clients</span>
+                                    <h3 class="text-sm font-bold text-[#121316]">D'où viennent vos clients</h3>
+                                    <span class="text-[10px] text-[#71717A]">intensité = nombre de clients</span>
                                 </div>
                                 <div id="clients-map" class="w-full min-h-[280px] flex items-center justify-center">
-                                    <span class="text-xs text-slate-400">Chargement de la carte…</span>
+                                    <span class="text-xs text-[#71717A]">Chargement de la carte…</span>
                                 </div>
                                 <div class="flex items-center gap-2 mt-2">
-                                    <span class="text-[10px] text-slate-400">Moins</span>
+                                    <span class="text-[10px] text-[#71717A]">Moins</span>
                                     <div class="flex-1 h-2 rounded-full" style="background:linear-gradient(90deg,#e0e7ff,#818cf8,#312e81)"></div>
-                                    <span class="text-[10px] text-slate-400">Plus</span>
+                                    <span class="text-[10px] text-[#71717A]">Plus</span>
                                 </div>
                             </div>
 
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col gap-5">
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 flex flex-col gap-5">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-800 mb-3">Top pays émetteurs</h3>
+                                    <h3 class="text-sm font-bold text-[#121316] mb-3">Top pays émetteurs</h3>
                                     <template x-if="!data.geo.length">
-                                        <p class="text-xs text-slate-400">Aucun pays renseigné pour l'instant.</p>
+                                        <p class="text-xs text-[#71717A]">Aucun pays renseigné pour l'instant.</p>
                                     </template>
                                     <div class="space-y-2.5">
                                         <template x-for="g in data.geo.slice(0,8)" :key="g.country">
                                             <div>
                                                 <div class="flex items-center gap-2">
-                                                    <span class="font-mono text-[10px] w-7 text-center py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-600" x-text="g.country"></span>
+                                                    <span class="font-mono text-[10px] w-7 text-center py-0.5 rounded bg-[#FAFAFA] border border-[#E4E4E7] text-slate-600" x-text="g.country"></span>
                                                     <span class="text-xs text-slate-700 flex-1 truncate" x-text="g.name"></span>
-                                                    <span class="text-[11px] text-slate-400 font-semibold tabular-nums" x-text="g.customers"></span>
+                                                    <span class="text-[11px] text-[#71717A] font-semibold tabular-nums" x-text="g.customers"></span>
                                                 </div>
                                                 <div class="h-1.5 rounded-full bg-slate-100 mt-1 overflow-hidden">
                                                     <div class="h-full rounded-full" :style="`width:${Math.max(3, g.customers/maxCountry*100)}%; background:${contColor[g.continent] || '#94a3b8'}`"></div>
@@ -1772,14 +1537,14 @@
                                     </div>
                                 </div>
 
-                                <div class="border-t border-slate-100 pt-4">
-                                    <h3 class="text-sm font-bold text-slate-800 mb-3">Par continent</h3>
+                                <div class="border-t border-[#E4E4E7] pt-4">
+                                    <h3 class="text-sm font-bold text-[#121316] mb-3">Par continent</h3>
                                     <div class="space-y-2">
                                         <template x-for="c in continentRows" :key="c.name">
                                             <div class="flex items-center gap-2">
                                                 <span class="h-2 w-2 rounded-full" :style="`background:${contColor[c.name] || '#94a3b8'}`"></span>
                                                 <span class="text-xs text-slate-700 flex-1" x-text="c.name"></span>
-                                                <span class="text-[11px] text-slate-400 font-semibold tabular-nums" x-text="c.pct + '%'"></span>
+                                                <span class="text-[11px] text-[#71717A] font-semibold tabular-nums" x-text="c.pct + '%'"></span>
                                             </div>
                                         </template>
                                     </div>
@@ -1789,23 +1554,23 @@
 
                         {{-- Classements --}}
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
                                 <div class="flex items-baseline justify-between mb-3">
-                                    <h3 class="text-sm font-bold text-slate-800">Meilleurs clients</h3>
-                                    <span class="text-[10px] text-slate-400">chiffre d'affaires de la période</span>
+                                    <h3 class="text-sm font-bold text-[#121316]">Meilleurs clients</h3>
+                                    <span class="text-[10px] text-[#71717A]">chiffre d'affaires de la période</span>
                                 </div>
-                                <template x-if="!data.top_revenue.length"><p class="text-xs text-slate-400">Aucun client actif sur la période.</p></template>
+                                <template x-if="!data.top_revenue.length"><p class="text-xs text-[#71717A]">Aucun client actif sur la période.</p></template>
                                 <div>
                                     <template x-for="(c,i) in data.top_revenue" :key="i">
-                                        <div class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
-                                            <span class="text-[11px] text-slate-400 w-4 tabular-nums" x-text="i+1"></span>
-                                            <span class="h-7 w-7 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[9px] font-bold text-indigo-700" x-text="initials(c.name)"></span>
+                                        <div class="flex items-center gap-3 py-2 border-b border-[#E4E4E7] last:border-0">
+                                            <span class="text-[11px] text-[#71717A] w-4 tabular-nums" x-text="i+1"></span>
+                                            <span class="h-7 w-7 rounded-full bg-[#F4EEFF] border border-[#E5D4FF] flex items-center justify-center text-[9px] font-bold text-[#7122FA]" x-text="initials(c.name)"></span>
                                             <div class="flex-1 min-w-0">
-                                                <p class="text-xs font-semibold text-slate-800 truncate">
+                                                <p class="text-xs font-semibold text-[#121316] truncate">
                                                     <span x-text="c.name"></span>
                                                     <template x-if="c.is_vip"><span class="ml-1 text-[9px] px-1 py-0.5 rounded bg-amber-100 text-amber-700 font-bold">VIP</span></template>
                                                 </p>
-                                                <p class="text-[10px] text-slate-400 truncate">
+                                                <p class="text-[10px] text-[#71717A] truncate">
                                                     <span x-text="c.country || '—'"></span> ·
                                                     <span x-text="c.bookings"></span> séjour<span x-show="c.bookings > 1">s</span> ·
                                                     <span x-text="c.nights"></span> nuitées
@@ -1814,32 +1579,32 @@
                                                     </template>
                                                 </p>
                                             </div>
-                                            <span class="text-xs font-bold text-slate-800 tabular-nums shrink-0"><span x-text="fmtShort(c.revenue)"></span> <span class="text-[9px] text-slate-400 font-semibold" x-text="data.currency"></span></span>
+                                            <span class="text-xs font-bold text-[#121316] tabular-nums shrink-0"><span x-text="fmtShort(c.revenue)"></span> <span class="text-[9px] text-[#71717A] font-semibold" x-text="data.currency"></span></span>
                                         </div>
                                     </template>
                                 </div>
                             </div>
 
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
                                 <div class="flex items-baseline justify-between mb-3">
-                                    <h3 class="text-sm font-bold text-slate-800">Clients les plus rentables</h3>
-                                    <span class="text-[10px] text-slate-400">revenu par nuitée</span>
+                                    <h3 class="text-sm font-bold text-[#121316]">Clients les plus rentables</h3>
+                                    <span class="text-[10px] text-[#71717A]">revenu par nuitée</span>
                                 </div>
-                                <template x-if="!data.top_profitable.length"><p class="text-xs text-slate-400">Aucune nuitée vendue sur la période.</p></template>
+                                <template x-if="!data.top_profitable.length"><p class="text-xs text-[#71717A]">Aucune nuitée vendue sur la période.</p></template>
                                 <div>
                                     <template x-for="(c,i) in data.top_profitable" :key="i">
-                                        <div class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
-                                            <span class="text-[11px] text-slate-400 w-4 tabular-nums" x-text="i+1"></span>
+                                        <div class="flex items-center gap-3 py-2 border-b border-[#E4E4E7] last:border-0">
+                                            <span class="text-[11px] text-[#71717A] w-4 tabular-nums" x-text="i+1"></span>
                                             <span class="h-7 w-7 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[9px] font-bold text-emerald-700" x-text="initials(c.name)"></span>
                                             <div class="flex-1 min-w-0">
-                                                <p class="text-xs font-semibold text-slate-800 truncate" x-text="c.name"></p>
-                                                <p class="text-[10px] text-slate-400 truncate">
+                                                <p class="text-xs font-semibold text-[#121316] truncate" x-text="c.name"></p>
+                                                <p class="text-[10px] text-[#71717A] truncate">
                                                     <span x-text="c.country || '—'"></span> ·
                                                     <span x-text="c.nights"></span> nuitées ·
                                                     total <span x-text="fmtShort(c.revenue)"></span>
                                                 </p>
                                             </div>
-                                            <span class="text-xs font-bold text-slate-800 tabular-nums shrink-0"><span x-text="fmtShort(c.revenue_per_night)"></span> <span class="text-[9px] text-slate-400 font-semibold">/nuit</span></span>
+                                            <span class="text-xs font-bold text-[#121316] tabular-nums shrink-0"><span x-text="fmtShort(c.revenue_per_night)"></span> <span class="text-[9px] text-[#71717A] font-semibold">/nuit</span></span>
                                         </div>
                                     </template>
                                 </div>
@@ -1847,23 +1612,23 @@
                         </div>
 
                         {{-- Segmentation RFM --}}
-                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
                             <div class="flex items-baseline justify-between mb-4">
-                                <h3 class="text-sm font-bold text-slate-800">Segmentation RFM</h3>
-                                <span class="text-[10px] text-slate-400">Récence · Fréquence · Montant</span>
+                                <h3 class="text-sm font-bold text-[#121316]">Segmentation RFM</h3>
+                                <span class="text-[10px] text-[#71717A]">Récence · Fréquence · Montant</span>
                             </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                 <template x-for="s in rfmRows" :key="s.key">
-                                    <div class="rounded-lg border border-slate-200 p-3" :style="`border-left:3px solid ${s.color}`">
-                                        <p class="text-[10px] text-slate-500 font-semibold" x-text="s.label"></p>
-                                        <p class="text-lg font-extrabold text-slate-800 leading-tight tabular-nums" x-text="s.count"></p>
-                                        <p class="text-[9px] text-slate-400 leading-snug mt-0.5" x-text="s.hint"></p>
+                                    <div class="rounded-lg border border-[#E4E4E7] p-3" :style="`border-left:3px solid ${s.color}`">
+                                        <p class="text-[10px] text-[#52525B] font-semibold" x-text="s.label"></p>
+                                        <p class="text-lg font-extrabold text-[#121316] leading-tight tabular-nums" x-text="s.count"></p>
+                                        <p class="text-[9px] text-[#71717A] leading-snug mt-0.5" x-text="s.hint"></p>
                                     </div>
                                 </template>
                             </div>
                         </div>
 
-                        <p class="text-[10px] text-slate-400 mt-4 text-right">
+                        <p class="text-[10px] text-[#71717A] mt-4 text-right">
                             Dernière actualisation : <span x-text="data.generated_at"></span>
                             <template x-if="data.unreachable && data.unreachable.length">
                                 <span class="text-amber-600"> · hors ligne : <span x-text="data.unreachable.join(', ')"></span></span>
@@ -1884,7 +1649,7 @@
                 if (!el) return;
 
                 if (typeof d3 === 'undefined' || typeof topojson === 'undefined') {
-                    el.innerHTML = '<p class="text-xs text-slate-400">Carte indisponible — la classement par pays ci-contre reste exploitable.</p>';
+                    el.innerHTML = '<p class="text-xs text-[#71717A]">Carte indisponible — la classement par pays ci-contre reste exploitable.</p>';
                     return;
                 }
 
@@ -1937,7 +1702,7 @@
                             return n ? `${name} — ${n} client${n > 1 ? 's' : ''}` : name;
                         });
                 } catch (e) {
-                    el.innerHTML = '<p class="text-xs text-slate-400">Carte indisponible (fond de carte inaccessible) — le classement par pays ci-contre reste exploitable.</p>';
+                    el.innerHTML = '<p class="text-xs text-[#71717A]">Carte indisponible (fond de carte inaccessible) — le classement par pays ci-contre reste exploitable.</p>';
                 }
             }
             </script>
@@ -1969,24 +1734,24 @@
                     },
                     roleColor(role) {
                         const r = (role||'').toLowerCase();
-                        if (r.includes('manager') || r.includes('admin')) return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+                        if (r.includes('manager') || r.includes('admin')) return 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]';
                         if (r.includes('reception')) return 'bg-sky-50 text-sky-700 border-sky-200';
                         if (r.includes('restaurant')) return 'bg-amber-50 text-amber-700 border-amber-200';
                         if (r.includes('shop') || r.includes('cash')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
                         if (r.includes('housekeep')) return 'bg-violet-50 text-violet-700 border-violet-200';
-                        return 'bg-slate-100 text-slate-600 border-slate-200';
+                        return 'bg-slate-100 text-slate-600 border-[#E4E4E7]';
                     }
                  }" x-init="load()">
 
                 {{-- En-tête --}}
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Employés</h1>
-                        <p class="text-xs text-slate-500 mt-1">Tout le personnel de vos établissements, réuni en un seul registre.</p>
+                        <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Employés</h1>
+                        <p class="text-xs text-[#52525B] mt-1">Tout le personnel de vos établissements, réuni en un seul registre.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <select x-model="filter" @change="load()"
-                                class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                class="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                             <option value="">Tous les établissements</option>
                             @foreach($tenants as $t)
                                 @if($t->provisioned_at)
@@ -1995,7 +1760,7 @@
                             @endforeach
                         </select>
                         <button type="button" @click="load()" :disabled="loading"
-                                class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer" title="Actualiser">
+                                class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer" title="Actualiser">
                             <svg class="h-4 w-4" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                         </button>
                     </div>
@@ -2004,18 +1769,18 @@
                 <div x-show="loading && !data" class="rounded-xl bg-slate-100 h-64 animate-pulse"></div>
 
                 <template x-if="data">
-                    <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
                         {{-- Barre : total + recherche --}}
-                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="flex items-center gap-2 text-xs text-slate-500">
-                                <span class="font-bold text-slate-800" x-text="filtered.length"></span>
+                        <div class="px-5 py-4 border-b border-[#E4E4E7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2 text-xs text-[#52525B]">
+                                <span class="font-bold text-[#121316]" x-text="filtered.length"></span>
                                 <span>employé(s)</span>
-                                <template x-if="filter"><span class="text-slate-400">· filtré</span></template>
+                                <template x-if="filter"><span class="text-[#71717A]">· filtré</span></template>
                             </div>
                             <div class="relative">
-                                <svg class="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                                <svg class="h-4 w-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
                                 <input type="text" x-model="search" placeholder="Rechercher (nom, email, poste…)"
-                                       class="w-full sm:w-72 rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                       class="w-full sm:w-72 rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20">
                             </div>
                         </div>
 
@@ -2029,7 +1794,7 @@
                         <div class="overflow-x-auto">
                             <table class="w-full text-xs">
                                 <thead>
-                                    <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                    <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                         <th class="px-5 py-3">Nom</th>
                                         <th class="px-3 py-3">Email</th>
                                         <th class="px-3 py-3">Numéro</th>
@@ -2040,28 +1805,28 @@
                                 </thead>
                                 <tbody class="divide-y divide-slate-50">
                                     <template x-for="(e, i) in filtered" :key="i">
-                                        <tr class="hover:bg-slate-50/60 transition">
+                                        <tr class="hover:bg-[#FAFAFA]/60 transition">
                                             <td class="px-5 py-3">
                                                 <div class="flex items-center gap-2.5">
-                                                    <span class="h-7 w-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-[10px] font-bold shrink-0"
+                                                    <span class="h-7 w-7 rounded-full bg-slate-100 text-[#52525B] flex items-center justify-center text-[10px] font-bold shrink-0"
                                                           x-text="(e.name||'?').trim().split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase()"></span>
                                                     <div>
-                                                        <span class="font-bold text-slate-800" x-text="e.name"></span>
+                                                        <span class="font-bold text-[#121316]" x-text="e.name"></span>
                                                         <template x-if="!e.is_active"><span class="ml-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 uppercase">Inactif</span></template>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="px-3 py-3 text-slate-600" x-text="e.email"></td>
-                                            <td class="px-3 py-3 text-slate-500" x-text="e.phone"></td>
+                                            <td class="px-3 py-3 text-[#52525B]" x-text="e.phone"></td>
                                             <td class="px-3 py-3">
                                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded border" :class="roleColor(e.role)" x-text="e.role"></span>
                                             </td>
                                             <td class="px-3 py-3 font-semibold text-slate-700" x-text="e.establishment"></td>
-                                            <td class="px-5 py-3 text-right text-slate-500 whitespace-nowrap" x-text="e.created_at"></td>
+                                            <td class="px-5 py-3 text-right text-[#52525B] whitespace-nowrap" x-text="e.created_at"></td>
                                         </tr>
                                     </template>
                                     <template x-if="filtered.length === 0">
-                                        <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400">
+                                        <tr><td colspan="6" class="px-5 py-12 text-center text-[#71717A]">
                                             <span x-text="search ? 'Aucun employé ne correspond à votre recherche.' : 'Aucun employé — ou établissements momentanément injoignables.'"></span>
                                         </td></tr>
                                     </template>
@@ -2125,20 +1890,20 @@
                 {{-- En-tête compact + période + plage + exports --}}
                 <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
                     <div class="flex items-center gap-3">
-                        <h1 class="text-xl font-extrabold tracking-tight text-slate-800">Rapport financier exact</h1>
-                        <template x-if="data?.range_label"><span class="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded" x-text="data.range_label"></span></template>
+                        <h1 class="text-xl font-extrabold tracking-tight text-[#121316]">Rapport financier exact</h1>
+                        <template x-if="data?.range_label"><span class="text-xs font-mono text-[#52525B] bg-white border border-[#E4E4E7] px-2 py-0.5 rounded" x-text="data.range_label"></span></template>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                        <div class="inline-flex rounded-lg border border-[#E4E4E7] bg-[#F3F4F6] p-0.5">
                             <template x-for="(label,key) in periods" :key="key">
-                                <button type="button" @click="period=key; load()" class="px-2.5 py-1 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
+                                <button type="button" @click="period=key; load()" class="px-2.5 py-1 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:text-[#121316]'" x-text="label"></button>
                             </template>
                         </div>
-                        <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs">
+                        <div class="flex items-center gap-1 bg-white border border-[#E4E4E7] rounded-lg px-2 py-1 text-xs">
                             <input type="date" x-model="customFrom" class="border-0 p-0 text-xs focus:ring-0">
-                            <span class="text-slate-400">→</span>
+                            <span class="text-[#71717A]">→</span>
                             <input type="date" x-model="customTo" class="border-0 p-0 text-xs focus:ring-0">
-                            <button type="button" @click="period='custom'; load()" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">OK</button>
+                            <button type="button" @click="period='custom'; load()" class="px-2 py-0.5 rounded bg-[#121316] text-white font-semibold">OK</button>
                         </div>
                         <a :href="exportUrl('excel')" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100">Excel</a>
                         <a :href="exportUrl('pdf')" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100">PDF</a>
@@ -2150,33 +1915,33 @@
                 <template x-if="data && data.count > 0">
                     <div>
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
-                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Revenu total</p><p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.revenue.total)"></p></div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Encaissé</p><p class="text-xl font-extrabold font-mono text-emerald-600 mt-1" x-text="fmt(data.totals.collected)"></p></div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Dépenses & Achats</p><p class="text-xl font-extrabold font-mono text-amber-600 mt-1" x-text="fmt(data.totals.expenses)"></p><p class="text-[10px] text-slate-400 mt-0.5 font-mono">Caisse: <span x-text="fmt(data.totals.cash_disbursements)"></span> · Fact: <span x-text="fmt(data.totals.supplier_invoices)"></span></p></div>
-                            <div class="rounded-xl bg-indigo-600 text-white p-4"><p class="text-[10px] font-bold uppercase text-indigo-100">Résultat net</p><p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.totals.net)"></p></div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Trésorerie <x-kpi-legend label="Trésorerie comptable" description="Soldes cumulés des comptes classe 5 (Banques + Caisses)." /></p><p class="text-xl font-extrabold font-mono text-slate-800 mt-1" x-text="fmt(data.totals.treasury_total)"></p></div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-4"><p class="text-[10px] font-bold uppercase text-[#71717A]">Revenu total</p><p class="text-xl font-extrabold font-mono text-[#121316] mt-1" x-text="fmt(data.totals.revenue.total)"></p></div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-4"><p class="text-[10px] font-bold uppercase text-[#71717A]">Encaissé</p><p class="text-xl font-extrabold font-mono text-emerald-600 mt-1" x-text="fmt(data.totals.collected)"></p></div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-4"><p class="text-[10px] font-bold uppercase text-[#71717A]">Dépenses & Achats</p><p class="text-xl font-extrabold font-mono text-amber-600 mt-1" x-text="fmt(data.totals.expenses)"></p><p class="text-[10px] text-[#71717A] mt-0.5 font-mono">Caisse: <span x-text="fmt(data.totals.cash_disbursements)"></span> · Fact: <span x-text="fmt(data.totals.supplier_invoices)"></span></p></div>
+                            <div class="rounded-xl bg-[#121316] text-white p-4"><p class="text-[10px] font-bold uppercase text-indigo-100">Résultat net</p><p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.totals.net)"></p></div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-4"><p class="text-[10px] font-bold uppercase text-[#71717A]">Trésorerie <x-kpi-legend label="Trésorerie comptable" description="Soldes cumulés des comptes classe 5 (Banques + Caisses)." /></p><p class="text-xl font-extrabold font-mono text-[#121316] mt-1" x-text="fmt(data.totals.treasury_total)"></p></div>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
                             {{-- Facturation & Créances / Dettes --}}
-                            <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b border-slate-100 font-bold text-xs text-slate-800">Facturation, créances & dettes</div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-3 border-b border-[#E4E4E7] font-bold text-xs text-[#121316]">Facturation, créances & dettes</div>
                                 <div class="p-4 space-y-2.5 text-xs">
-                                    <div class="flex justify-between"><span class="text-slate-500">Facturé (période)</span><span class="font-mono font-bold" x-text="fmt(data.totals.invoiced) + ' ' + data.currency"></span></div>
-                                    <div class="flex justify-between"><span class="text-slate-500">Créances clients totales</span><span class="font-mono font-bold text-red-600" x-text="fmt(data.totals.receivables_due) + ' ' + data.currency"></span></div>
-                                    <div class="flex justify-between"><span class="text-slate-500">Dettes fournisseurs ouvertes</span><span class="font-mono font-bold text-amber-700" x-text="fmt(data.totals.payables_due) + ' ' + data.currency"></span></div>
-                                    <div class="flex justify-between pt-2 border-t"><span class="text-slate-500">Écart de caisse cumulé</span><span class="font-mono font-bold" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : 'text-emerald-600'" x-text="fmt(data.totals.cash_discrepancy) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between"><span class="text-[#52525B]">Facturé (période)</span><span class="font-mono font-bold" x-text="fmt(data.totals.invoiced) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between"><span class="text-[#52525B]">Créances clients totales</span><span class="font-mono font-bold text-red-600" x-text="fmt(data.totals.receivables_due) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between"><span class="text-[#52525B]">Dettes fournisseurs ouvertes</span><span class="font-mono font-bold text-amber-700" x-text="fmt(data.totals.payables_due) + ' ' + data.currency"></span></div>
+                                    <div class="flex justify-between pt-2 border-t"><span class="text-[#52525B]">Écart de caisse cumulé</span><span class="font-mono font-bold" :class="data.totals.cash_discrepancy < 0 ? 'text-red-600' : 'text-emerald-600'" x-text="fmt(data.totals.cash_discrepancy) + ' ' + data.currency"></span></div>
                                 </div>
                             </div>
 
                             {{-- Méthodes d'encaissement --}}
-                            <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b border-slate-100 font-bold text-xs text-slate-800">Encaissements par méthode</div>
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-3 border-b border-[#E4E4E7] font-bold text-xs text-[#121316]">Encaissements par méthode</div>
                                 <div class="p-4 space-y-2.5">
                                     <template x-for="m in data.payment_methods" :key="m.method">
                                         <div>
                                             <div class="flex justify-between text-xs mb-1"><span class="font-semibold" x-text="methodLabel(m.method) + ' (' + m.count + ')'"></span><span class="font-mono font-bold" x-text="fmt(m.total) + ' ' + data.currency"></span></div>
-                                            <div class="h-1.5 rounded-full bg-slate-100"><div class="h-full bg-indigo-500 rounded-full" :style="`width:${(m.total/methodMax*100)}%`"></div></div>
+                                            <div class="h-1.5 rounded-full bg-slate-100"><div class="h-full bg-[#7122FA] rounded-full" :style="`width:${(m.total/methodMax*100)}%`"></div></div>
                                         </div>
                                     </template>
                                 </div>
@@ -2184,25 +1949,25 @@
                         </div>
 
                         {{-- Sessions de caisse nominatives --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-5">
-                            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden mb-5">
+                            <div class="px-5 py-3 border-b border-[#E4E4E7] flex items-center justify-between">
                                 <h3 class="text-xs font-bold uppercase text-slate-700">Audit des sessions de caisse</h3>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100" x-text="(data.cash_sessions?.length || 0) + ' session(s)'"></span>
                             </div>
                             <div class="overflow-x-auto max-h-72">
                                 <table class="w-full text-xs">
-                                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                                    <thead class="bg-[#FAFAFA] text-[10px] uppercase text-[#52525B] border-b">
                                         <tr><th class="px-4 py-2 text-left">Établissement</th><th class="px-3 py-2 text-left">Caissier / Module</th><th class="px-3 py-2 text-right">Théorique</th><th class="px-3 py-2 text-right">Déclaré</th><th class="px-3 py-2 text-right">Écart</th><th class="px-4 py-2 text-right">Action</th></tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-100">
+                                    <tbody class="divide-y divide-[#E4E4E7]">
                                         <template x-for="cs in (data.cash_sessions || [])" :key="cs.establishment + '-' + cs.id">
                                             <tr>
                                                 <td class="px-4 py-2 font-bold" x-text="cs.establishment"></td>
-                                                <td class="px-3 py-2"><span class="font-semibold" x-text="cs.user"></span> <span class="text-slate-400" x-text="'(' + cs.module + ')'"></span></td>
+                                                <td class="px-3 py-2"><span class="font-semibold" x-text="cs.user"></span> <span class="text-[#71717A]" x-text="'(' + cs.module + ')'"></span></td>
                                                 <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.theoretical)"></td>
                                                 <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.declared)"></td>
                                                 <td class="px-3 py-2 text-right font-mono font-bold" :class="cs.discrepancy < 0 ? 'text-red-600' : (cs.discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(cs.discrepancy)"></td>
-                                                <td class="px-4 py-2 text-right"><button x-show="cs.discrepancy !== 0" type="button" @click="interpellate({ tenant_id: cs.tenant_id, director_name: cs.user, category: 'caisse', metric_label: 'Caisse ' + cs.module, captured_amount: cs.discrepancy, title: 'Écart caisse ' + cs.module })" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">Interpeller</button></td>
+                                                <td class="px-4 py-2 text-right"><button x-show="cs.discrepancy !== 0" type="button" @click="interpellate({ tenant_id: cs.tenant_id, director_name: cs.user, category: 'caisse', metric_label: 'Caisse ' + cs.module, captured_amount: cs.discrepancy, title: 'Écart caisse ' + cs.module })" class="px-2 py-0.5 rounded bg-[#F4EEFF] text-[#7122FA] font-bold">Interpeller</button></td>
                                             </tr>
                                         </template>
                                     </tbody>
@@ -2211,24 +1976,24 @@
                         </div>
 
                         {{-- Dépenses & Achats détaillés --}}
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
+                            <div class="px-5 py-3 border-b border-[#E4E4E7] flex items-center justify-between">
                                 <h3 class="text-xs font-bold uppercase text-slate-700">Dépenses, charges & factures fournisseurs</h3>
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100" x-text="data.expenses.length + ' opération(s)'"></span>
                             </div>
                             <div class="max-h-72 overflow-y-auto">
                                 <table class="w-full text-xs">
-                                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                                    <thead class="bg-[#FAFAFA] text-[10px] uppercase text-[#52525B] border-b">
                                         <tr><th class="px-4 py-2 text-left">Source</th><th class="px-3 py-2 text-right">Montant</th><th class="px-3 py-2 text-left">Motif</th><th class="px-3 py-2 text-left">Établissement</th><th class="px-4 py-2 text-right">Date</th></tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-100">
+                                    <tbody class="divide-y divide-[#E4E4E7]">
                                         <template x-for="(e,i) in data.expenses" :key="i">
                                             <tr>
                                                 <td class="px-4 py-2 font-semibold text-slate-600" x-text="e.source || 'Caisse'"></td>
                                                 <td class="px-3 py-2 text-right font-mono font-bold text-amber-700" x-text="fmt(e.amount)"></td>
                                                 <td class="px-3 py-2 text-slate-600" x-text="e.reason"></td>
                                                 <td class="px-3 py-2 font-semibold" x-text="e.establishment"></td>
-                                                <td class="px-4 py-2 text-right text-slate-400" x-text="e.at"></td>
+                                                <td class="px-4 py-2 text-right text-[#71717A]" x-text="e.at"></td>
                                             </tr>
                                         </template>
                                     </tbody>
@@ -2249,24 +2014,24 @@
             @endphp
             <div class="mt-6 space-y-8">
                 <div>
-                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Rôles et permissions</h2>
-                    <p class="text-xs text-slate-500 mt-1">Rôles de la plateforme, et rôles opérationnels lus en direct dans chaque établissement : leur référentiel vit dans le code de l'application, la console ne le recopie plus. Les droits de chaque établissement se règlent dans sa rubrique « Droits &amp; rôles ».</p>
+                    <h2 class="text-xl font-bold text-[#121316] tracking-tight">Rôles et permissions</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Rôles de la plateforme, et rôles opérationnels lus en direct dans chaque établissement : leur référentiel vit dans le code de l'application, la console ne le recopie plus. Les droits de chaque établissement se règlent dans sa rubrique « Droits &amp; rôles ».</p>
                 </div>
 
                 {{-- Rôles plateforme (pms) --}}
                 <div>
-                    <h3 class="text-sm font-bold text-slate-800 mb-3">Rôles plateforme (pms)</h3>
+                    <h3 class="text-sm font-bold text-[#121316] mb-3">Rôles plateforme (pms)</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @foreach($platformRoles as $key => $role)
-                            <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm flex items-start justify-between gap-4">
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white p-5 flex items-start justify-between gap-4">
                                 <div>
-                                    <p class="text-sm font-bold text-slate-800">{{ $role['label'] }}</p>
-                                    <p class="font-mono text-[10px] text-slate-400 mt-0.5">{{ $key }}</p>
-                                    <p class="text-xs text-slate-500 mt-2 leading-relaxed">{{ $role['description'] }}</p>
+                                    <p class="text-sm font-bold text-[#121316]">{{ $role['label'] }}</p>
+                                    <p class="font-mono text-[10px] text-[#71717A] mt-0.5">{{ $key }}</p>
+                                    <p class="text-xs text-[#52525B] mt-2 leading-relaxed">{{ $role['description'] }}</p>
                                 </div>
                                 <div class="shrink-0 text-right">
-                                    <p class="text-2xl font-extrabold text-slate-800">{{ $role['count'] }}</p>
-                                    <p class="text-[10px] text-slate-400 uppercase tracking-wider">compte(s)</p>
+                                    <p class="text-2xl font-extrabold text-[#121316]">{{ $role['count'] }}</p>
+                                    <p class="text-[10px] text-[#71717A] uppercase tracking-wider">compte(s)</p>
                                 </div>
                             </div>
                         @endforeach
@@ -2291,9 +2056,9 @@
 
                     <div>
                         <div class="mb-3 flex items-center justify-between gap-4">
-                            <h3 class="text-sm font-bold text-slate-800">Rôles opérationnels (application établissement)</h3>
+                            <h3 class="text-sm font-bold text-[#121316]">Rôles opérationnels (application établissement)</h3>
                             <button type="button" @click="refresh()" :disabled="loading"
-                                    class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                    class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                                 <svg class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                                 </svg>
@@ -2301,18 +2066,18 @@
                             </button>
                         </div>
 
-                        <div x-show="loading && !data" class="h-24 rounded-lg bg-slate-50 animate-pulse"></div>
+                        <div x-show="loading && !data" class="h-24 rounded-lg bg-[#FAFAFA] animate-pulse"></div>
 
                         <template x-if="data">
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 <template x-for="r in data.referentiel" :key="r.slug">
-                                    <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                                    <div class="rounded-lg border border-[#E4E4E7] bg-white p-4">
                                         <div class="flex items-start justify-between gap-2">
-                                            <p class="text-xs font-bold text-slate-800" x-text="r.name"></p>
-                                            <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider bg-slate-50 text-slate-500 border-slate-200" x-text="niveau(r)"></span>
+                                            <p class="text-xs font-bold text-[#121316]" x-text="r.name"></p>
+                                            <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider bg-[#FAFAFA] text-[#52525B] border-[#E4E4E7]" x-text="niveau(r)"></span>
                                         </div>
-                                        <p class="font-mono text-[10px] text-slate-400 mt-0.5" x-text="r.slug"></p>
-                                        <p class="text-[11px] text-slate-500 mt-2 leading-relaxed" x-text="r.description ?? ''"></p>
+                                        <p class="font-mono text-[10px] text-[#71717A] mt-0.5" x-text="r.slug"></p>
+                                        <p class="text-[11px] text-[#52525B] mt-2 leading-relaxed" x-text="r.description ?? ''"></p>
                                         <template x-if="r.statut === 'retire'">
                                             <span class="mt-2 inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 uppercase">Retiré</span>
                                         </template>
@@ -2322,17 +2087,17 @@
                         </template>
                     </div>
 
-                    <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100">
-                            <h3 class="text-sm font-bold text-slate-800">Rôles par établissement</h3>
-                            <p class="text-[10px] text-slate-400 mt-0.5">Comptes actifs par rôle, lus dans chaque établissement joignable. Un établissement d'avant la version 2 est compté par son rôle principal.</p>
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                        <div class="px-5 py-4 border-b border-[#E4E4E7]">
+                            <h3 class="text-sm font-bold text-[#121316]">Rôles par établissement</h3>
+                            <p class="text-[10px] text-[#71717A] mt-0.5">Comptes actifs par rôle, lus dans chaque établissement joignable. Un établissement d'avant la version 2 est compté par son rôle principal.</p>
                         </div>
 
                         <template x-if="data">
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs">
                                     <thead>
-                                        <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                        <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                             <th class="px-5 py-3">Établissement</th>
                                             <template x-for="r in data.referentiel" :key="r.slug">
                                                 <th class="px-2 py-3 text-center font-mono normal-case" :title="r.name" x-text="r.slug"></th>
@@ -2343,9 +2108,9 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-50">
                                         <template x-for="e in data.establishments" :key="e.id">
-                                            <tr class="hover:bg-slate-50/60 transition">
+                                            <tr class="hover:bg-[#FAFAFA]/60 transition">
                                                 <td class="px-5 py-3">
-                                                    <p class="font-bold text-slate-800" x-text="e.name"></p>
+                                                    <p class="font-bold text-[#121316]" x-text="e.name"></p>
                                                     <template x-if="!e.reachable">
                                                         <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 uppercase">Injoignable</span>
                                                     </template>
@@ -2358,12 +2123,12 @@
                                                 </td>
                                                 <template x-for="r in data.referentiel" :key="r.slug">
                                                     <td class="px-2 py-3 text-center">
-                                                        <span class="font-bold" :class="(e.roles[r.slug] ?? 0) > 0 ? 'text-slate-800' : 'text-slate-200'" x-text="e.roles[r.slug] ?? '·'"></span>
+                                                        <span class="font-bold" :class="(e.roles[r.slug] ?? 0) > 0 ? 'text-[#121316]' : 'text-slate-200'" x-text="e.roles[r.slug] ?? '·'"></span>
                                                     </td>
                                                 </template>
-                                                <td class="px-3 py-3 text-right font-extrabold text-slate-800" x-text="e.reachable ? e.total : '—'"></td>
+                                                <td class="px-3 py-3 text-right font-extrabold text-[#121316]" x-text="e.reachable ? e.total : '—'"></td>
                                                 <td class="px-5 py-3 text-right whitespace-nowrap">
-                                                    <a :href="e.matrice_url" class="font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Droits &amp; rôles →</a>
+                                                    <a :href="e.matrice_url" class="font-semibold text-[#7122FA] hover:text-indigo-800 hover:underline">Droits &amp; rôles →</a>
                                                 </td>
                                             </tr>
                                         </template>
@@ -2379,12 +2144,12 @@
                 </div>
 
                 {{-- Rôles personnalisés (à venir) --}}
-                <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-5">
+                <div class="rounded-lg border border-dashed border-slate-300 bg-[#FAFAFA]/60 p-5">
                     <div class="flex items-center gap-2">
-                        <h3 class="text-sm font-bold text-slate-500">Rôles propres à un établissement</h3>
-                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-500 uppercase tracking-wider">À venir</span>
+                        <h3 class="text-sm font-bold text-[#52525B]">Rôles propres à un établissement</h3>
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-[#52525B] uppercase tracking-wider">À venir</span>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Un rôle créé par l'établissement à partir d'un modèle (par exemple « Barman »), réglé par son administrateur — prévu avec l'écran local « Rôles &amp; droits » de l'application.</p>
+                    <p class="text-xs text-[#71717A] mt-1.5 leading-relaxed">Un rôle créé par l'établissement à partir d'un modèle (par exemple « Barman »), réglé par son administrateur — prévu avec l'écran local « Rôles &amp; droits » de l'application.</p>
                 </div>
             </div>
         @elseif($activeTab === 'support' && $isTech)
@@ -2632,16 +2397,16 @@
                  if (sub === 'justification') loadTickets();">
 
                 <div class="mb-5">
-                    <h2 class="text-xl font-bold text-slate-800 tracking-tight">Support opérationnel</h2>
-                    <p class="text-xs text-slate-500 mt-1">Diagnostic en lecture seule des établissements et journal des interventions. Toute consultation est elle-même auditée.</p>
+                    <h2 class="text-xl font-bold text-[#121316] tracking-tight">Support opérationnel</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Diagnostic en lecture seule des établissements et journal des interventions. Toute consultation est elle-même auditée.</p>
                 </div>
 
                 {{-- Sous-onglets internes --}}
-                <div class="flex flex-wrap gap-1 border-b border-slate-200 mb-6">
+                <div class="flex flex-wrap gap-1 border-b border-[#E4E4E7] mb-6">
                     @foreach($supportSubs as $subKey => $subLabel)
                         <button type="button" @click="sub = '{{ $subKey }}'"
                                 class="px-4 py-2.5 text-xs font-bold transition border-b-2 -mb-px cursor-pointer"
-                                :class="sub === '{{ $subKey }}' ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800'">
+                                :class="sub === '{{ $subKey }}' ? 'text-[#7122FA] border-indigo-600' : 'text-[#52525B] border-transparent hover:text-[#121316]'">
                             {{ $subLabel }}
                         </button>
                     @endforeach
@@ -2649,107 +2414,107 @@
 
                 {{-- ---- Mode lecture ---- --}}
                 <div x-show="sub === 'read'">
-                    <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm mb-5">
-                        <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Établissement à diagnostiquer</label>
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white p-5 mb-5">
+                        <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Établissement à diagnostiquer</label>
                         <div class="flex flex-col sm:flex-row gap-3">
                             <select x-model="selected" @change="loadDiag()"
-                                    class="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                    class="flex-1 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20">
                                 <option value="">— Choisir un établissement —</option>
                                 @foreach($tenants as $t)
                                     <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->slug }})</option>
                                 @endforeach
                             </select>
                             <button type="button" @click="loadDiag()" :disabled="!selected || diagLoading"
-                                    class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-50 cursor-pointer">
+                                    class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#121316] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition disabled:opacity-50 cursor-pointer">
                                 <svg class="h-3.5 w-3.5" :class="diagLoading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                                 </svg>
                                 Diagnostiquer
                             </button>
                         </div>
-                        <p class="text-[10px] text-slate-400 mt-2">Lecture seule — aucune donnée de l'établissement n'est modifiée. La consultation est enregistrée dans le journal d'audit.</p>
+                        <p class="text-[10px] text-[#71717A] mt-2">Lecture seule — aucune donnée de l'établissement n'est modifiée. La consultation est enregistrée dans le journal d'audit.</p>
                     </div>
 
-                    <div x-show="diagLoading" class="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">Diagnostic en cours…</div>
+                    <div x-show="diagLoading" class="rounded-lg border border-[#E4E4E7] bg-white p-8 text-center text-xs text-[#71717A]">Diagnostic en cours…</div>
 
                     <template x-if="diag && !diagLoading">
                         <div class="grid gap-5 lg:grid-cols-2">
                             {{-- Infrastructure --}}
-                            <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                                    <h3 class="text-sm font-bold text-slate-800">Infrastructure</h3>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-3 border-b border-[#E4E4E7] flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-[#121316]">Infrastructure</h3>
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                          :class="diag.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                                          :class="diag.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-[#52525B]'"
                                           x-text="diag.is_active ? 'Actif' : 'Inactif'"></span>
                                 </div>
                                 <div class="p-5 space-y-3 text-xs">
                                     <div class="flex items-center justify-between">
-                                        <span class="text-slate-500">Application</span>
+                                        <span class="text-[#52525B]">Application</span>
                                         <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="h-2 w-2 rounded-full" :class="dotClass(diag.app_status)"></span><span x-text="diag.app_status"></span></span>
                                     </div>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-slate-500">Base de données</span>
+                                        <span class="text-[#52525B]">Base de données</span>
                                         <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="h-2 w-2 rounded-full" :class="dotClass(diag.db_status)"></span><span x-text="diag.db_status"></span></span>
                                     </div>
                                     <div class="flex items-center justify-between" x-show="diag.has_website">
-                                        <span class="text-slate-500">Site vitrine</span>
+                                        <span class="text-[#52525B]">Site vitrine</span>
                                         <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="h-2 w-2 rounded-full" :class="dotClass(diag.web_status)"></span><span x-text="diag.web_status ?? 'non provisionné'"></span></span>
                                     </div>
                                     <div class="flex items-center justify-between" x-show="diag.has_grc">
-                                        <span class="text-slate-500">Contrôle GRC</span>
+                                        <span class="text-[#52525B]">Contrôle GRC</span>
                                         <span class="flex items-center gap-1.5 font-semibold text-slate-700"><span class="h-2 w-2 rounded-full" :class="dotClass(diag.grc_status)"></span><span x-text="diag.grc_status ?? 'non provisionné'"></span></span>
                                     </div>
-                                    <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-                                        <span class="text-slate-500">Provisionné le</span>
+                                    <div class="flex items-center justify-between border-t border-[#E4E4E7] pt-3">
+                                        <span class="text-[#52525B]">Provisionné le</span>
                                         <span class="font-semibold text-slate-700" x-text="diag.provisioned_at ?? '—'"></span>
                                     </div>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-slate-500">URL application</span>
-                                        <template x-if="diag.app_url"><a :href="diag.app_url" target="_blank" class="font-mono text-indigo-600 hover:underline" x-text="diag.app_url"></a></template>
-                                        <template x-if="!diag.app_url"><span class="text-slate-400">—</span></template>
+                                        <span class="text-[#52525B]">URL application</span>
+                                        <template x-if="diag.app_url"><a :href="diag.app_url" target="_blank" class="font-mono text-[#7122FA] hover:underline" x-text="diag.app_url"></a></template>
+                                        <template x-if="!diag.app_url"><span class="text-[#71717A]">—</span></template>
                                     </div>
                                     <div class="flex items-center justify-between" x-show="diag.has_grc">
-                                        <span class="text-slate-500">URL GRC</span>
+                                        <span class="text-[#52525B]">URL GRC</span>
                                         <template x-if="diag.grc_url"><a :href="diag.grc_url" target="_blank" class="font-mono text-purple-600 hover:underline" x-text="diag.grc_url"></a></template>
-                                        <template x-if="!diag.grc_url"><span class="text-slate-400">—</span></template>
+                                        <template x-if="!diag.grc_url"><span class="text-[#71717A]">—</span></template>
                                     </div>
                                     <div>
-                                        <span class="text-slate-500 block mb-1.5">Modules actifs</span>
+                                        <span class="text-[#52525B] block mb-1.5">Modules actifs</span>
                                         <div class="flex flex-wrap gap-1.5">
                                             <template x-for="m in diag.modules" :key="m">
-                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100" x-text="m"></span>
+                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F4EEFF] text-[#7122FA] border border-[#E5D4FF]" x-text="m"></span>
                                             </template>
-                                            <template x-if="diag.modules.length === 0"><span class="text-[10px] text-slate-400">Aucun module optionnel</span></template>
+                                            <template x-if="diag.modules.length === 0"><span class="text-[10px] text-[#71717A]">Aucun module optionnel</span></template>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             {{-- Données applicatives --}}
-                            <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                <div class="px-5 py-3 border-b border-slate-100">
-                                    <h3 class="text-sm font-bold text-slate-800">Données applicatives</h3>
+                            <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                                <div class="px-5 py-3 border-b border-[#E4E4E7]">
+                                    <h3 class="text-sm font-bold text-[#121316]">Données applicatives</h3>
                                 </div>
                                 <template x-if="diag.reachable">
                                     <div class="p-5 grid grid-cols-2 gap-4 text-center">
-                                        <div class="rounded-lg bg-slate-50 border border-slate-100 py-3">
-                                            <p class="text-2xl font-extrabold text-slate-800" x-text="diag.users"></p>
-                                            <p class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Utilisateurs</p>
+                                        <div class="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] py-3">
+                                            <p class="text-2xl font-extrabold text-[#121316]" x-text="diag.users"></p>
+                                            <p class="text-[10px] text-[#71717A] uppercase tracking-wider mt-0.5">Utilisateurs</p>
                                         </div>
-                                        <div class="rounded-lg bg-slate-50 border border-slate-100 py-3">
-                                            <p class="text-2xl font-extrabold text-slate-800" x-text="diag.active_users"></p>
-                                            <p class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Comptes actifs</p>
+                                        <div class="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] py-3">
+                                            <p class="text-2xl font-extrabold text-[#121316]" x-text="diag.active_users"></p>
+                                            <p class="text-[10px] text-[#71717A] uppercase tracking-wider mt-0.5">Comptes actifs</p>
                                         </div>
-                                        <div class="rounded-lg bg-slate-50 border border-slate-100 py-3">
-                                            <p class="text-2xl font-extrabold text-slate-800" x-text="diag.bookings_total"></p>
-                                            <p class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Réservations</p>
+                                        <div class="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] py-3">
+                                            <p class="text-2xl font-extrabold text-[#121316]" x-text="diag.bookings_total"></p>
+                                            <p class="text-[10px] text-[#71717A] uppercase tracking-wider mt-0.5">Réservations</p>
                                         </div>
-                                        <div class="rounded-lg bg-slate-50 border border-slate-100 py-3">
-                                            <p class="text-2xl font-extrabold text-slate-800" x-text="diag.bookings_today"></p>
-                                            <p class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Résa. aujourd'hui</p>
+                                        <div class="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] py-3">
+                                            <p class="text-2xl font-extrabold text-[#121316]" x-text="diag.bookings_today"></p>
+                                            <p class="text-[10px] text-[#71717A] uppercase tracking-wider mt-0.5">Résa. aujourd'hui</p>
                                         </div>
-                                        <div class="col-span-2 text-left border-t border-slate-100 pt-3 text-xs">
-                                            <span class="text-slate-500">Dernière réservation : </span>
+                                        <div class="col-span-2 text-left border-t border-[#E4E4E7] pt-3 text-xs">
+                                            <span class="text-[#52525B]">Dernière réservation : </span>
                                             <span class="font-semibold text-slate-700" x-text="diag.last_booking ?? 'aucune'"></span>
                                         </div>
                                     </div>
@@ -2757,36 +2522,36 @@
                                 <template x-if="!diag.reachable">
                                     <div class="p-8 text-center">
                                         <p class="text-xs font-bold text-red-600">Base de données injoignable</p>
-                                        <p class="text-[10px] text-slate-400 mt-1">Le container de base de données doit être démarré pour lire les données applicatives.</p>
+                                        <p class="text-[10px] text-[#71717A] mt-1">Le container de base de données doit être démarré pour lire les données applicatives.</p>
                                     </div>
                                 </template>
                             </div>
                         </div>
                     </template>
 
-                    <div x-show="!diag && !diagLoading" x-cloak class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center text-xs text-slate-400">
+                    <div x-show="!diag && !diagLoading" x-cloak class="rounded-lg border border-dashed border-slate-300 bg-[#FAFAFA]/60 p-8 text-center text-xs text-[#71717A]">
                         Sélectionne un établissement pour afficher son diagnostic.
                     </div>
                 </div>
 
                 {{-- ---- Logs applicatifs (audit_logs de chaque établissement) ---- --}}
                 <div x-show="sub === 'logs'" x-cloak>
-                    <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                        <div class="px-5 py-4 border-b border-[#E4E4E7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-800">Logs applicatifs des établissements</h3>
-                                <p class="text-[10px] text-slate-400 mt-0.5">Connexions et actions réalisées à l'intérieur de chaque application (utilisateur concerné, module, horodatage). Lecture directe du journal de chaque établissement.</p>
+                                <h3 class="text-sm font-bold text-[#121316]">Logs applicatifs des établissements</h3>
+                                <p class="text-[10px] text-[#71717A] mt-0.5">Connexions et actions réalisées à l'intérieur de chaque application (utilisateur concerné, module, horodatage). Lecture directe du journal de chaque établissement.</p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <select x-model="appLogsFilter" @change="loadAppLogs()"
-                                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        class="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     <option value="">Tous les établissements</option>
                                     @foreach($tenants as $t)
                                         <option value="{{ $t->slug }}">{{ $t->name }}</option>
                                     @endforeach
                                 </select>
                                 <button type="button" @click="loadAppLogs()" :disabled="appLogsLoading"
-                                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                        class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                                     <svg class="h-3.5 w-3.5" :class="appLogsLoading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                                     Actualiser
                                 </button>
@@ -2800,13 +2565,13 @@
                             </div>
                         </template>
 
-                        <div x-show="appLogsLoading" class="p-8 text-center text-xs text-slate-400">Lecture des journaux…</div>
+                        <div x-show="appLogsLoading" class="p-8 text-center text-xs text-[#71717A]">Lecture des journaux…</div>
 
                         <template x-if="appLogs && !appLogsLoading">
                             <div class="overflow-x-auto">
                                 <table class="w-full text-xs">
                                     <thead>
-                                        <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                        <tr class="text-left text-[10px] font-bold text-[#71717A] uppercase tracking-wider border-b border-[#E4E4E7]">
                                             <th class="px-5 py-3">Quand</th>
                                             <th class="px-3 py-3">Établissement</th>
                                             <th class="px-3 py-3">Utilisateur</th>
@@ -2817,31 +2582,31 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-50">
                                         <template x-for="log in appLogsVisible" :key="log.slug + '-' + log.event_type + '-' + log.ts + '-' + log.action">
-                                            <tr class="hover:bg-slate-50/60 transition align-top">
+                                            <tr class="hover:bg-[#FAFAFA]/60 transition align-top">
                                                 <td class="px-5 py-2.5 whitespace-nowrap">
                                                     <p class="font-semibold text-slate-700" x-text="log.at"></p>
-                                                    <p class="text-[10px] text-slate-400" x-text="log.ago"></p>
+                                                    <p class="text-[10px] text-[#71717A]" x-text="log.ago"></p>
                                                 </td>
                                                 <td class="px-3 py-2.5">
                                                     <span class="font-semibold text-slate-700" x-text="log.tenant"></span>
-                                                    <p class="font-mono text-[10px] text-slate-400" x-text="log.slug"></p>
+                                                    <p class="font-mono text-[10px] text-[#71717A]" x-text="log.slug"></p>
                                                 </td>
                                                 <td class="px-3 py-2.5">
                                                     <span class="font-semibold text-slate-700" x-text="log.user"></span>
-                                                    <p class="text-[10px] text-slate-400" x-text="log.role"></p>
+                                                    <p class="text-[10px] text-[#71717A]" x-text="log.role"></p>
                                                 </td>
                                                 <td class="px-3 py-2.5">
                                                     <span class="text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider whitespace-nowrap"
-                                                          :class="log.event_type === 'failed_login' ? 'bg-red-50 text-red-600 border border-red-200' : (log.event_type === 'login' || log.event_type === 'logout' ? 'bg-sky-50 text-sky-600 border border-sky-200' : 'bg-slate-100 text-slate-600 border border-slate-200')"
+                                                          :class="log.event_type === 'failed_login' ? 'bg-red-50 text-red-600 border border-red-200' : (log.event_type === 'login' || log.event_type === 'logout' ? 'bg-sky-50 text-sky-600 border border-sky-200' : 'bg-slate-100 text-slate-600 border border-[#E4E4E7]')"
                                                           x-text="log.event_type"></span>
-                                                    <p class="text-[10px] text-slate-400 mt-1" x-text="log.module"></p>
+                                                    <p class="text-[10px] text-[#71717A] mt-1" x-text="log.module"></p>
                                                 </td>
                                                 <td class="px-3 py-2.5 text-slate-600 max-w-xs" x-text="log.action"></td>
-                                                <td class="px-5 py-2.5 font-mono text-[10px] text-slate-400 whitespace-nowrap" x-text="log.ip ?? '—'"></td>
+                                                <td class="px-5 py-2.5 font-mono text-[10px] text-[#71717A] whitespace-nowrap" x-text="log.ip ?? '—'"></td>
                                             </tr>
                                         </template>
                                         <template x-if="appLogs.length === 0">
-                                            <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Aucun log applicatif pour ce filtre.</td></tr>
+                                            <tr><td colspan="6" class="px-5 py-10 text-center text-[#71717A]">Aucun log applicatif pour ce filtre.</td></tr>
                                         </template>
                                     </tbody>
                                 </table>
@@ -2852,8 +2617,8 @@
                              navigateur, le découpage en pages de 20 est donc immédiat
                              et sans nouvel appel au serveur. --}}
                         <div x-show="appLogs && !appLogsLoading && appLogsTotal > 0" x-cloak
-                             class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-3">
-                            <p class="text-[10px] text-slate-400">
+                             class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E4E4E7] bg-[#FAFAFA]/60 px-5 py-3">
+                            <p class="text-[10px] text-[#71717A]">
                                 Lignes <span class="font-semibold text-slate-600" x-text="appLogsFrom"></span>–<span class="font-semibold text-slate-600" x-text="appLogsTo"></span>
                                 sur <span class="font-semibold text-slate-600" x-text="appLogsTotal"></span>
                                 · page <span class="font-semibold text-slate-600" x-text="appLogsPage"></span>/<span x-text="appLogsPages"></span>
@@ -2861,19 +2626,19 @@
 
                             <div class="flex items-center gap-1" x-show="appLogsPages > 1">
                                 <button type="button" @click="appLogsGoTo(appLogsPage - 1)" :disabled="appLogsPage === 1"
-                                        class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">
+                                        class="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">
                                     Précédent
                                 </button>
 
                                 <template x-for="p in appLogsPages" :key="p">
                                     <button type="button" @click="appLogsGoTo(p)"
                                             class="min-w-[28px] rounded-md px-2 py-1.5 text-[11px] font-bold transition cursor-pointer"
-                                            :class="p === appLogsPage ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'"
+                                            :class="p === appLogsPage ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:bg-[#F3F4F6]'"
                                             x-text="p"></button>
                                 </template>
 
                                 <button type="button" @click="appLogsGoTo(appLogsPage + 1)" :disabled="appLogsPage === appLogsPages"
-                                        class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">
+                                        class="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer">
                                     Suivant
                                 </button>
                             </div>
@@ -2901,37 +2666,37 @@
                         badge(s) {
                             if (s === 'active') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
                             if (s === 'revoked') return 'bg-red-50 text-red-600 border-red-200';
-                            if (s === 'expired') return 'bg-slate-100 text-slate-500 border-slate-200';
-                            return 'bg-slate-100 text-slate-500 border-slate-200';
+                            if (s === 'expired') return 'bg-slate-100 text-[#52525B] border-[#E4E4E7]';
+                            return 'bg-slate-100 text-[#52525B] border-[#E4E4E7]';
                         },
                         copy(url) { navigator.clipboard.writeText(url); }
                      }"
                      x-init="load(); $watch('sub', v => { if (v === 'assist') load(); })">
 
                     <div class="flex items-center justify-between mb-4">
-                        <p class="text-xs text-slate-500 max-w-2xl leading-relaxed">Sessions d'assistance ouvertes via l'onglet Justification. Chaque session fournit un lien d'accès signé et temporaire vers l'application de l'établissement — à ouvrir dans un onglet privé. Toute action y est auditée.</p>
+                        <p class="text-xs text-[#52525B] max-w-2xl leading-relaxed">Sessions d'assistance ouvertes via l'onglet Justification. Chaque session fournit un lien d'accès signé et temporaire vers l'application de l'établissement — à ouvrir dans un onglet privé. Toute action y est auditée.</p>
                         <button type="button" @click="load()" :disabled="loading"
-                                class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                             <svg class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                             Actualiser
                         </button>
                     </div>
 
-                    <div x-show="loading && !sessions" class="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-400">Chargement…</div>
+                    <div x-show="loading && !sessions" class="rounded-lg border border-[#E4E4E7] bg-white p-8 text-center text-xs text-[#71717A]">Chargement…</div>
 
                     <template x-if="sessions">
                         <div class="space-y-3">
                             <template x-for="s in sessions" :key="s.id">
-                                <div class="rounded-lg border bg-white p-4 shadow-sm"
-                                     :class="s.live ? 'border-emerald-200' : 'border-slate-200'">
+                                <div class="rounded-lg border bg-white p-4"
+                                     :class="s.live ? 'border-emerald-200' : 'border-[#E4E4E7]'">
                                     <div class="flex items-start justify-between gap-4">
                                         <div class="min-w-0">
                                             <div class="flex items-center gap-2">
-                                                <span class="text-sm font-bold text-slate-800" x-text="s.tenant"></span>
+                                                <span class="text-sm font-bold text-[#121316]" x-text="s.tenant"></span>
                                                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider" :class="badge(s.status)" x-text="s.status"></span>
                                             </div>
                                             <p class="text-xs text-slate-600 mt-1.5 leading-relaxed" x-text="s.reason"></p>
-                                            <p class="text-[10px] text-slate-400 mt-1.5">
+                                            <p class="text-[10px] text-[#71717A] mt-1.5">
                                                 Par <span class="font-semibold" x-text="s.admin"></span>
                                                 · ouverte le <span x-text="s.opened_at"></span>
                                                 <template x-if="s.live"> · <span class="text-emerald-600 font-semibold">expire <span x-text="s.expires_in"></span></span></template>
@@ -2941,12 +2706,12 @@
                                         <template x-if="s.live">
                                             <div class="flex flex-col items-end gap-2 shrink-0">
                                                 <a :href="s.entry_url" target="_blank" rel="noopener"
-                                                   class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm">
+                                                   class="inline-flex items-center gap-1.5 rounded-lg bg-[#121316] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition">
                                                     Entrer dans l'assistance
                                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                                 </a>
                                                 <div class="flex items-center gap-2">
-                                                    <button type="button" @click="copy(s.entry_url)" class="text-[10px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">Copier le lien</button>
+                                                    <button type="button" @click="copy(s.entry_url)" class="text-[10px] font-semibold text-[#52525B] hover:text-[#121316] cursor-pointer">Copier le lien</button>
                                                     <form method="POST" :action="`{{ url('tech/support/assistance') }}/${s.id}/revoke`">
                                                         @csrf
                                                         <button type="submit" class="text-[10px] font-semibold text-red-500 hover:text-red-700 cursor-pointer">Clôturer</button>
@@ -2958,7 +2723,7 @@
                                 </div>
                             </template>
                             <template x-if="sessions.length === 0">
-                                <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center text-xs text-slate-400">
+                                <div class="rounded-lg border border-dashed border-slate-300 bg-[#FAFAFA]/60 p-8 text-center text-xs text-[#71717A]">
                                     Aucune session d'assistance. Ouvre-en une depuis l'onglet Justification.
                                 </div>
                             </template>
@@ -2984,27 +2749,27 @@
                     <div class="mb-8">
                         <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-800">Tickets reçus des établissements</h3>
-                                <p class="text-[10px] text-slate-400 mt-0.5">
+                                <h3 class="text-sm font-bold text-[#121316]">Tickets reçus des établissements</h3>
+                                <p class="text-[10px] text-[#71717A] mt-0.5">
                                     Problèmes et suggestions remontés par le personnel depuis le bouton « Suggestion » de leur application.
                                     Faites glisser une carte pour la changer de colonne — le statut est écrit dans la base de l'établissement, son auteur le voit.
                                 </p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <button type="button" @click="modalNouveauTicket = true; ticketCreateError = ''"
-                                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                        class="inline-flex items-center gap-1.5 rounded-md bg-[#121316] px-3 py-2 text-xs font-semibold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                                     Nouveau ticket
                                 </button>
                                 <select x-model="ticketsFilter" @change="loadTickets()"
-                                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        class="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     <option value="">Tous les établissements</option>
                                     @foreach($tenants as $t)
                                         <option value="{{ $t->slug }}">{{ $t->name }}</option>
                                     @endforeach
                                 </select>
                                 <button type="button" @click="loadTickets()" :disabled="ticketsLoading"
-                                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                        class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                                     <svg class="h-3.5 w-3.5" :class="ticketsLoading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                                     Actualiser
                                 </button>
@@ -3027,17 +2792,17 @@
                         <p x-show="ticketError" x-cloak class="mb-3 rounded-md bg-red-50 border border-red-200 px-4 py-2 text-[10px] font-semibold text-red-700" x-text="ticketError"></p>
                         <p x-show="assistError" x-cloak class="mb-3 rounded-md bg-red-50 border border-red-200 px-4 py-2 text-[10px] font-semibold text-red-700" x-text="assistError"></p>
 
-                        <div x-show="ticketsLoading" class="rounded-lg border border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
+                        <div x-show="ticketsLoading" class="rounded-lg border border-[#E4E4E7] bg-white p-10 text-center text-xs text-[#71717A]">
                             Lecture des tickets…
                         </div>
 
                         <div x-show="!ticketsLoading && tickets" x-cloak class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                             @foreach($ticketColonnes as $statut => $colonne)
-                                <div class="rounded-lg border border-slate-200 border-t-4 {{ $colonne['accent'] }} bg-slate-50/70 min-h-[160px]"
+                                <div class="rounded-lg border border-[#E4E4E7] border-t-4 {{ $colonne['accent'] }} bg-[#FAFAFA]/70 min-h-[160px]"
                                      @dragover.prevent
                                      @drop.prevent="deplacerTicket((tickets ?? []).find(t => t.id + '-' + t.slug === dragId), '{{ $statut }}'); dragId = null">
 
-                                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-slate-200/70">
+                                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#E4E4E7]/70">
                                         <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">{{ $colonne['label'] }}</span>
                                         <span class="rounded-full px-2 py-0.5 text-[10px] font-bold {{ $colonne['puce'] }}"
                                               x-text="ticketsParStatut('{{ $statut }}').length"></span>
@@ -3049,23 +2814,23 @@
                                                  @dragstart="dragId = t.id + '-' + t.slug"
                                                  @dragend="dragId = null"
                                                  @click="ouvrirTicket(t)"
-                                                 class="cursor-pointer rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-indigo-300 hover:shadow">
+                                                 class="cursor-pointer rounded-lg border border-[#E4E4E7] bg-white p-3 transition hover:border-indigo-300 hover:shadow">
                                                 <div class="flex items-start justify-between gap-2">
                                                     <span class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider border"
                                                           :class="t.type === 'probleme' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-violet-50 text-violet-600 border-violet-200'"
                                                           x-text="t.type === 'probleme' ? 'Problème' : 'Suggestion'"></span>
                                                     <span class="font-mono text-[9px] text-slate-300" x-text="'#' + t.id"></span>
                                                 </div>
-                                                <p class="mt-1.5 text-xs font-bold text-slate-800 leading-snug" x-text="t.subject"></p>
-                                                <p class="mt-1 text-[10px] text-slate-500 line-clamp-2" x-text="t.message"></p>
-                                                <div class="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                                                <p class="mt-1.5 text-xs font-bold text-[#121316] leading-snug" x-text="t.subject"></p>
+                                                <p class="mt-1 text-[10px] text-[#52525B] line-clamp-2" x-text="t.message"></p>
+                                                <div class="mt-2 flex items-center justify-between gap-2 border-t border-[#E4E4E7] pt-2">
                                                     <span class="min-w-0">
                                                         <span class="block truncate text-[10px] font-semibold text-slate-600" x-text="t.author"></span>
-                                                        <span class="block truncate text-[9px] text-slate-400" x-text="t.tenant"></span>
+                                                        <span class="block truncate text-[9px] text-[#71717A]" x-text="t.tenant"></span>
                                                     </span>
-                                                    <span class="shrink-0 text-[9px] text-slate-400" x-text="t.ago"></span>
+                                                    <span class="shrink-0 text-[9px] text-[#71717A]" x-text="t.ago"></span>
                                                 </div>
-                                                <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+                                                <div class="mt-2 pt-2 border-t border-[#E4E4E7] flex items-center justify-between">
                                                     <template x-if="t.assistance_url">
                                                         <span class="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-600">
                                                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -3073,7 +2838,7 @@
                                                         </span>
                                                     </template>
                                                     <template x-if="!t.assistance_url">
-                                                        <span class="text-[9px] text-slate-400">Assistance fermée</span>
+                                                        <span class="text-[9px] text-[#71717A]">Assistance fermée</span>
                                                     </template>
                                                     <template x-if="t.assistance_url">
                                                         <a :href="t.assistance_url" target="_blank" @click.stop
@@ -3092,7 +2857,7 @@
                                             </div>
                                         </template>
 
-                                        <p x-show="ticketsParStatut('{{ $statut }}').length === 0" class="px-1 py-6 text-center text-[10px] text-slate-400">
+                                        <p x-show="ticketsParStatut('{{ $statut }}').length === 0" class="px-1 py-6 text-center text-[10px] text-[#71717A]">
                                             Aucun ticket
                                         </p>
                                     </div>
@@ -3107,12 +2872,12 @@
 
                     {{-- Modale de création manuelle d'un ticket --}}
                     <div x-show="modalNouveauTicket" x-cloak
-                         class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8"
+                         class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#121316]/50 p-4 sm:p-8"
                          @click.self="modalNouveauTicket = false" @keydown.escape.window="modalNouveauTicket = false">
                         <div class="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl">
-                            <div class="flex items-center justify-between bg-slate-900 px-5 py-3.5">
+                            <div class="flex items-center justify-between bg-[#121316] px-5 py-3.5">
                                 <h3 class="text-sm font-bold text-white">Nouveau ticket de support</h3>
-                                <button type="button" @click="modalNouveauTicket = false" class="text-slate-400 hover:text-white transition">
+                                <button type="button" @click="modalNouveauTicket = false" class="text-[#71717A] hover:text-white transition">
                                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                                 </button>
                             </div>
@@ -3120,9 +2885,9 @@
                                 <p x-show="ticketCreateError" x-cloak class="rounded-md bg-red-50 border border-red-200 px-3.5 py-2 text-xs font-semibold text-red-700" x-text="ticketCreateError"></p>
 
                                 <div>
-                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Établissement</label>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#52525B]">Établissement</label>
                                     <select x-model="nouveauTicket.tenant_id" required
-                                            class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                            class="block w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                         <option value="">— Sélectionner un établissement —</option>
                                         @foreach($tenants as $t)
                                             <option value="{{ $t->id }}">{{ $t->name }}</option>
@@ -3131,24 +2896,24 @@
                                 </div>
 
                                 <div>
-                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Type de ticket</label>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#52525B]">Type de ticket</label>
                                     <select x-model="nouveauTicket.type" required
-                                            class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                            class="block w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                         <option value="probleme">Problème / Incident</option>
                                         <option value="suggestion">Suggestion / Demande</option>
                                     </select>
                                 </div>
 
                                 <div>
-                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Sujet</label>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#52525B]">Sujet</label>
                                     <input type="text" x-model="nouveauTicket.subject" required minlength="3" maxlength="160" placeholder="Ex : Blocage lors de la clôture de caisse…"
-                                           class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                           class="block w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                 </div>
 
                                 <div>
-                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Description</label>
+                                    <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#52525B]">Description</label>
                                     <textarea x-model="nouveauTicket.message" rows="4" required minlength="5" maxlength="2000" placeholder="Détails du problème ou de l'intervention…"
-                                              class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500"></textarea>
+                                              class="block w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]"></textarea>
                                 </div>
 
                                 <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-[11px] text-emerald-800 flex items-center gap-2">
@@ -3156,12 +2921,12 @@
                                     <span>La création du ticket ouvre automatiquement une <strong>session d'assistance active</strong> pour cet établissement.</span>
                                 </div>
 
-                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                                    <button type="button" @click="modalNouveauTicket = false" class="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                                <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
+                                    <button type="button" @click="modalNouveauTicket = false" class="rounded-lg border border-[#E4E4E7] px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition cursor-pointer">
                                         Annuler
                                     </button>
                                     <button type="submit" :disabled="ticketCreating"
-                                            class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-50 shadow-sm cursor-pointer">
+                                            class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition disabled:opacity-50 cursor-pointer">
                                         <span x-text="ticketCreating ? 'Création…' : 'Créer le ticket et lancer l\'assistance'"></span>
                                     </button>
                                 </div>
@@ -3171,41 +2936,41 @@
 
                     {{-- Fiche d'un ticket : message complet, réponse et traitement --}}
                     <div x-show="ticketOuvert" x-cloak
-                         class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8"
+                         class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#121316]/50 p-4 sm:p-8"
                          @click.self="ticketOuvert = null" @keydown.escape.window="ticketOuvert = null">
                         <template x-if="ticketOuvert">
                             <div class="w-full max-w-xl overflow-hidden rounded-xl bg-white shadow-2xl">
-                                <div class="flex items-start justify-between gap-3 bg-slate-900 px-5 py-3.5">
+                                <div class="flex items-start justify-between gap-3 bg-[#121316] px-5 py-3.5">
                                     <div class="min-w-0">
                                         <h3 class="truncate text-sm font-bold text-white" x-text="ticketOuvert.subject"></h3>
-                                        <p class="text-[10px] text-slate-400">
+                                        <p class="text-[10px] text-[#71717A]">
                                             <span x-text="ticketOuvert.tenant"></span> ·
                                             <span x-text="ticketOuvert.author"></span>
                                             <span x-show="ticketOuvert.role" x-text="' (' + ticketOuvert.role + ')'"></span> ·
                                             <span x-text="ticketOuvert.at"></span>
                                         </p>
                                     </div>
-                                    <button type="button" @click="ticketOuvert = null" class="shrink-0 text-slate-400 hover:text-white transition">
+                                    <button type="button" @click="ticketOuvert = null" class="shrink-0 text-[#71717A] hover:text-white transition">
                                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                                     </button>
                                 </div>
 
                                 <div class="space-y-4 p-5">
-                                    <p class="whitespace-pre-line rounded-lg bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700" x-text="ticketOuvert.message"></p>
+                                    <p class="whitespace-pre-line rounded-lg bg-[#FAFAFA] p-3.5 text-xs leading-relaxed text-slate-700" x-text="ticketOuvert.message"></p>
 
                                     <template x-if="ticketOuvert.context_url">
-                                        <p class="text-[10px] text-slate-400">
+                                        <p class="text-[10px] text-[#71717A]">
                                             Écran concerné : <span class="font-mono text-slate-600" x-text="ticketOuvert.context_url"></span>
                                         </p>
                                     </template>
 
                                     <div>
-                                        <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                            Réponse à l'auteur <span class="font-normal normal-case text-slate-400">(visible dans son application)</span>
+                                        <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
+                                            Réponse à l'auteur <span class="font-normal normal-case text-[#71717A]">(visible dans son application)</span>
                                         </label>
                                         <textarea x-model="ticketReply" rows="3" maxlength="2000"
                                                   placeholder="Ce qui a été fait, ou ce qu'on attend de lui."
-                                                  class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"></textarea>
+                                                  class="block w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20"></textarea>
                                     </div>
 
                                     <p x-show="ticketError" x-cloak class="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-[10px] font-semibold text-red-700" x-text="ticketError"></p>
@@ -3215,20 +2980,20 @@
                                             <button type="button" :disabled="ticketSaving"
                                                     @click="deplacerTicket(ticketOuvert, '{{ $statut }}', ticketReply)"
                                                     class="rounded-lg border px-3 py-2 text-[11px] font-bold transition disabled:opacity-50 cursor-pointer"
-                                                    :class="ticketOuvert.status === '{{ $statut }}' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+                                                    :class="ticketOuvert.status === '{{ $statut }}' ? 'border-indigo-600 bg-[#121316] text-white' : 'border-[#E4E4E7] text-slate-600 hover:bg-[#FAFAFA]'">
                                                 {{ $colonne['label'] }}
                                             </button>
                                         @endforeach
                                     </div>
 
-                                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                                        <p class="text-[10px] text-slate-400" x-show="ticketOuvert.handled_by">
+                                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E4E7] pt-4">
+                                        <p class="text-[10px] text-[#71717A]" x-show="ticketOuvert.handled_by">
                                             Dernier traitement : <span class="font-semibold text-slate-600" x-text="ticketOuvert.handled_by"></span>
                                         </p>
                                         <div class="flex items-center gap-2">
                                             <template x-if="ticketOuvert.assistance_url">
                                                 <a :href="ticketOuvert.assistance_url" target="_blank"
-                                                   class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700 shadow-sm cursor-pointer">
+                                                   class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700 cursor-pointer">
                                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                                     Entrer en assistance
                                                 </a>
@@ -3240,7 +3005,7 @@
                                                 </button>
                                             </template>
                                             <button type="button" @click="justifierDepuisTicket(ticketOuvert)"
-                                                    class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-indigo-700 cursor-pointer">
+                                                    class="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#121316] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#7122FA] cursor-pointer">
                                                 Intervention
                                             </button>
                                         </div>
@@ -3251,15 +3016,15 @@
                     </div>
 
                     {{-- ---- Enregistrement manuel d'une intervention ---- --}}
-                    <form id="justif-form" method="POST" action="{{ route('tech.support.assistance.open') }}" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm max-w-2xl">
+                    <form id="justif-form" method="POST" action="{{ route('tech.support.assistance.open') }}" class="rounded-lg border border-[#E4E4E7] bg-white p-6 max-w-2xl">
                         @csrf
-                        <h3 class="text-sm font-bold text-slate-800">Justifier et ouvrir une intervention</h3>
-                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">Documente le motif avant d'accéder à un établissement. La justification est obligatoire, jointe à l'audit, et ouvre une <strong>session d'assistance</strong> à durée limitée (visible dans l'onglet Mode assistance).</p>
+                        <h3 class="text-sm font-bold text-[#121316]">Justifier et ouvrir une intervention</h3>
+                        <p class="text-xs text-[#52525B] mt-1 leading-relaxed">Documente le motif avant d'accéder à un établissement. La justification est obligatoire, jointe à l'audit, et ouvre une <strong>session d'assistance</strong> à durée limitée (visible dans l'onglet Mode assistance).</p>
                         <div class="mt-5 space-y-4">
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Établissement concerné</label>
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Établissement concerné</label>
                                 <select id="justif-tenant" name="tenant_id" required
-                                        class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                        class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20">
                                     <option value="">— Choisir —</option>
                                     @foreach($tenants as $t)
                                         <option value="{{ $t->id }}" @selected(old('tenant_id') == $t->id)>{{ $t->name }}</option>
@@ -3267,16 +3032,16 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Motif de l'intervention <span class="text-slate-400 normal-case font-normal">(10 caractères min.)</span></label>
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Motif de l'intervention <span class="text-[#71717A] normal-case font-normal">(10 caractères min.)</span></label>
                                 <textarea id="justif-reason" name="reason" rows="4" required minlength="10" maxlength="1000" placeholder="Ex : reproduction d'un bug signalé sur la création de réservation…"
-                                          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">{{ old('reason') }}</textarea>
+                                          class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-indigo-500/20">{{ old('reason') }}</textarea>
                             </div>
                             <div class="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
                                 <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
                                 <p class="text-[10px] text-amber-700">L'ouverture d'une session est auditée. L'accès expire automatiquement au bout de {{ config('assistance.ttl_minutes', 30) }} minutes.</p>
                             </div>
                             <button type="submit"
-                                    class="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                    class="rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                 Ouvrir la session d'assistance
                             </button>
                         </div>
@@ -3285,40 +3050,40 @@
 
                 {{-- ---- Historique interventions ---- --}}
                 <div x-show="sub === 'history'" x-cloak>
-                    <div class="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                        <div class="px-5 py-4 border-b border-[#E4E4E7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-800">Historique des interventions</h3>
-                                <p class="text-[10px] text-slate-400 mt-0.5">Actions sensibles effectuées par les administrateurs (80 plus récentes).</p>
+                                <h3 class="text-sm font-bold text-[#121316]">Historique des interventions</h3>
+                                <p class="text-[10px] text-[#71717A] mt-0.5">Actions sensibles effectuées par les administrateurs (80 plus récentes).</p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <select x-model="intFilter" @change="loadInterventions()"
-                                        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500">
+                                        class="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA]">
                                     <option value="">Tous les établissements</option>
                                     @foreach($tenants as $t)
                                         <option value="{{ $t->slug }}">{{ $t->name }}</option>
                                     @endforeach
                                 </select>
                                 <button type="button" @click="loadInterventions()" :disabled="intLoading"
-                                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer">
+                                        class="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-[#FAFAFA] transition disabled:opacity-50 cursor-pointer">
                                     <svg class="h-3.5 w-3.5" :class="intLoading ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
                                     Actualiser
                                 </button>
                             </div>
                         </div>
 
-                        <div x-show="intLoading" class="p-8 text-center text-xs text-slate-400">Chargement…</div>
+                        <div x-show="intLoading" class="p-8 text-center text-xs text-[#71717A]">Chargement…</div>
 
                         <template x-if="interventions && !intLoading">
                             <div class="divide-y divide-slate-50 max-h-[520px] overflow-y-auto">
                                 <template x-for="item in interventions" :key="item.id">
-                                    <div class="px-5 py-3 flex items-start gap-3 hover:bg-slate-50/60 transition">
+                                    <div class="px-5 py-3 flex items-start gap-3 hover:bg-[#FAFAFA]/60 transition">
                                         <span class="mt-0.5 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0 whitespace-nowrap"
-                                              :class="item.event_type.includes('error') || item.event_type.includes('delete') || item.event_type.includes('stop') ? 'bg-red-50 text-red-600 border border-red-200' : (item.event_type === 'support_read' ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-indigo-50 text-indigo-600 border border-indigo-200')"
+                                              :class="item.event_type.includes('error') || item.event_type.includes('delete') || item.event_type.includes('stop') ? 'bg-red-50 text-red-600 border border-red-200' : (item.event_type === 'support_read' ? 'bg-slate-100 text-[#52525B] border border-[#E4E4E7]' : 'bg-[#F4EEFF] text-[#7122FA] border border-[#E5D4FF]')"
                                               x-text="item.event_type"></span>
                                         <div class="min-w-0 flex-1">
                                             <p class="text-xs text-slate-700 leading-snug" x-text="item.description"></p>
-                                            <p class="text-[10px] text-slate-400 mt-0.5">
+                                            <p class="text-[10px] text-[#71717A] mt-0.5">
                                                 <span class="font-semibold" x-text="item.actor"></span>
                                                 · <span x-text="item.at"></span>
                                                 · <span x-text="item.ago"></span>
@@ -3327,7 +3092,7 @@
                                     </div>
                                 </template>
                                 <template x-if="interventions.length === 0">
-                                    <div class="px-5 py-10 text-center text-xs text-slate-400">Aucune intervention enregistrée pour ce filtre.</div>
+                                    <div class="px-5 py-10 text-center text-xs text-[#71717A]">Aucune intervention enregistrée pour ce filtre.</div>
                                 </template>
                             </div>
                         </template>
@@ -3344,18 +3109,18 @@
                 $optionalTotal = count($catalog) - $coreTotal;
             @endphp
 
-            <p class="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">MODULES</p>
+            <p class="text-[10px] font-bold tracking-widest text-[#7122FA] uppercase">MODULES</p>
 
-            <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-slate-200 pb-4">
+            <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-[#E4E4E7] pb-4">
                 <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Répertoire des modules</h1>
-                    <p class="text-xs text-slate-500 mt-1">
+                    <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Répertoire des modules</h1>
+                    <p class="text-xs text-[#52525B] mt-1">
                         Tous les modules développés dans l'application établissement : à quoi ils servent, qui les utilise
                         et comment on s'en sert. Ouvrez une fiche pour son guide d'utilisation.
                     </p>
                 </div>
                 <a href="{{ route('tech.dashboard', ['tab' => 'tenants']) }}"
-                   class="shrink-0 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+                   class="shrink-0 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-[#FAFAFA]">
                     <i data-lucide="building-2" class="h-3.5 w-3.5"></i>
                     Activer sur un établissement
                 </a>
@@ -3363,13 +3128,13 @@
 
             <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                 @foreach([
-                    ['Modules répertoriés', count($catalog), 'text-slate-800'],
-                    ['Modules cœur', $coreTotal, 'text-indigo-600'],
+                    ['Modules répertoriés', count($catalog), 'text-[#121316]'],
+                    ['Modules cœur', $coreTotal, 'text-[#7122FA]'],
                     ['Activables par établissement', $optionalTotal, 'text-amber-600'],
-                    ['Établissements', $totalTenants, 'text-slate-800'],
+                    ['Établissements', $totalTenants, 'text-[#121316]'],
                 ] as [$label, $value, $color])
-                    <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                        <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">{{ $label }}</p>
+                    <div class="rounded-lg border border-[#E4E4E7] bg-white p-4">
+                        <p class="text-[9px] font-bold uppercase tracking-wider text-[#71717A]">{{ $label }}</p>
                         <p class="mt-2 text-3xl font-extrabold {{ $color }}">{{ $value }}</p>
                     </div>
                 @endforeach
@@ -3379,19 +3144,19 @@
 
                 {{-- Filtres : le tri se fait dans le navigateur, sur les cartes déjà rendues --}}
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+                    <div class="flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white p-1">
                         @foreach(['all' => 'Tous', 'core' => 'Cœur', 'optionnel' => 'Optionnels'] as $value => $label)
                             <button type="button" @click="type = '{{ $value }}'"
                                     class="rounded-md px-3 py-1.5 text-xs font-bold transition"
-                                    :class="type === '{{ $value }}' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'">
+                                    :class="type === '{{ $value }}' ? 'bg-white text-[#121316] font-semibold shadow-xs' : 'text-[#52525B] hover:bg-[#F3F4F6]'">
                                 {{ $label }}
                             </button>
                         @endforeach
                     </div>
                     <div class="relative w-full sm:w-72">
-                        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"></i>
+                        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"></i>
                         <input type="search" x-model="q" placeholder="Rechercher un module…"
-                               class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                               class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                     </div>
                 </div>
 
@@ -3414,7 +3179,7 @@
 
                 <p x-show="q.trim() !== '' && [...$root.querySelectorAll('[data-search]')].every(el => !el.dataset.search.includes(q.trim().toLowerCase()))"
                    x-cloak
-                   class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-xs text-slate-500">
+                   class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-xs text-[#52525B]">
                     Aucun module ne correspond à cette recherche.
                 </p>
             </div>
@@ -3522,23 +3287,23 @@
                 };
             </script>
 
-            <p class="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">SYSTÈME</p>
-            <div class="mt-2 border-b border-slate-200 pb-4">
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Mise à jour du code</h1>
-                <p class="text-xs text-slate-500 mt-1">Installe les nouveautés du dépôt sur cette console. Poste d'essai : git pull, migrations, caches. Serveur de production : les huit étapes du guide de déploiement (§9.1), de la sauvegarde à la vérification.</p>
+            <p class="text-[10px] font-bold tracking-widest text-[#7122FA] uppercase">SYSTÈME</p>
+            <div class="mt-2 border-b border-[#E4E4E7] pb-4">
+                <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Mise à jour du code</h1>
+                <p class="text-xs text-[#52525B] mt-1">Installe les nouveautés du dépôt sur cette console. Poste d'essai : git pull, migrations, caches. Serveur de production : les huit étapes du guide de déploiement (§9.1), de la sauvegarde à la vérification.</p>
             </div>
 
             <div class="mt-6 max-w-3xl space-y-5"
                  x-data="miseAJourCode({ etat: '{{ route('tech.code.etat') }}', verifier: '{{ route('tech.code.verifier') }}', lancer: '{{ route('tech.code.lancer') }}', statut: '{{ route('tech.code.statut') }}', csrf: '{{ csrf_token() }}' })">
 
-                <div x-show="!etat" class="rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-400">Lecture du dépôt…</div>
+                <div x-show="!etat" class="rounded-xl border border-[#E4E4E7] bg-white p-5 text-xs text-[#71717A]">Lecture du dépôt…</div>
 
                 {{-- Console de production : le code est dans l'image. Les huit étapes du guide (§9.1), lancées d'un bouton. --}}
                 <template x-if="etat && !etat.depot">
                     <div class="space-y-5"
                          x-data="miseAJourServeur({ etat: '{{ route('tech.serveur.etat') }}', verifier: '{{ route('tech.serveur.verifier') }}', lancer: '{{ route('tech.serveur.lancer') }}', statut: '{{ route('tech.serveur.statut') }}', csrf: '{{ csrf_token() }}' })">
 
-                        <div x-show="!ctx" class="rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-400">Lecture de la console…</div>
+                        <div x-show="!ctx" class="rounded-xl border border-[#E4E4E7] bg-white p-5 text-xs text-[#71717A]">Lecture de la console…</div>
 
                         <template x-if="ctx && !ctx.disponible">
                             <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900 space-y-2">
@@ -3549,46 +3314,46 @@
 
                         <template x-if="ctx && ctx.disponible">
                             <div class="space-y-5">
-                                <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                                <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
                                     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 p-5 text-xs">
-                                        <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Version en service</dt>
-                                            <dd class="mt-1 font-mono text-sm text-slate-800" x-text="ctx.version === 'latest' ? 'latest (pas de numéro)' : ctx.version"></dd></div>
-                                        <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Commit de l'image</dt>
-                                            <dd class="mt-1 font-mono text-sm text-slate-800" x-text="ctx.commit_image ? ctx.commit_image.substring(0, 7) : 'inconnu (image fabriquée à la main)'"></dd></div>
-                                        <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Dossier du code</dt>
+                                        <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Version en service</dt>
+                                            <dd class="mt-1 font-mono text-sm text-[#121316]" x-text="ctx.version === 'latest' ? 'latest (pas de numéro)' : ctx.version"></dd></div>
+                                        <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Commit de l'image</dt>
+                                            <dd class="mt-1 font-mono text-sm text-[#121316]" x-text="ctx.commit_image ? ctx.commit_image.substring(0, 7) : 'inconnu (image fabriquée à la main)'"></dd></div>
+                                        <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Dossier du code</dt>
                                             <dd class="mt-1 font-mono text-slate-600 break-all" x-text="ctx.code"></dd></div>
-                                        <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Fichier de réglages</dt>
+                                        <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Fichier de réglages</dt>
                                             <dd class="mt-1 font-mono text-slate-600 break-all" x-text="ctx.reglages"></dd></div>
-                                        <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Sauvegarde avant mise à jour</dt>
+                                        <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Sauvegarde avant mise à jour</dt>
                                             <dd class="mt-1 font-mono text-slate-600 break-all" x-text="ctx.sauvegardes"></dd></div>
                                     </dl>
-                                    <div class="border-t border-slate-100 px-5 py-3">
-                                        <label for="jeton-github" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Jeton GitHub <span class="normal-case font-normal tracking-normal">(dépôt privé seulement — utilisé pour cette fois, jamais conservé)</span></label>
+                                    <div class="border-t border-[#E4E4E7] px-5 py-3">
+                                        <label for="jeton-github" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Jeton GitHub <span class="normal-case font-normal tracking-normal">(dépôt privé seulement — utilisé pour cette fois, jamais conservé)</span></label>
                                         <input id="jeton-github" type="password" x-model="jeton" autocomplete="off" spellcheck="false" :disabled="occupe"
                                                placeholder="Laisser vide si l'adresse du dépôt porte déjà son jeton, ou si le dépôt est public"
-                                               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none">
+                                               class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs focus:border-[#7122FA] focus:outline-none">
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
+                                    <div class="flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3">
                                         <button type="button" @click="verifier()" :disabled="occupe"
-                                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Vérifier les nouveautés</button>
+                                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] disabled:opacity-40 cursor-pointer">Vérifier les nouveautés</button>
                                         <button type="button" @click="lancer()" :disabled="occupe"
-                                                class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer">Mettre à jour la console</button>
-                                        <span x-show="occupe" class="text-xs text-slate-500" x-text="verification ? 'Vérification…' : 'Mise à jour en cours — vous pouvez quitter la page, elle reprendra où elle en est.'"></span>
+                                                class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] disabled:opacity-40 cursor-pointer">Mettre à jour la console</button>
+                                        <span x-show="occupe" class="text-xs text-[#52525B]" x-text="verification ? 'Vérification…' : 'Mise à jour en cours — vous pouvez quitter la page, elle reprendra où elle en est.'"></span>
                                     </div>
                                 </div>
 
                                 <p x-show="erreur" x-text="erreur" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"></p>
 
                                 <template x-if="verif">
-                                    <div class="rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-sm space-y-2">
+                                    <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 text-xs space-y-2">
                                         <p class="text-slate-600">Branche <span class="font-mono font-bold" x-text="verif.branche"></span> (suit <span class="font-mono" x-text="verif.amont"></span>) — code sur le serveur : <span class="font-mono" x-text="verif.commit.hash"></span> <span x-text="verif.commit.message"></span></p>
                                         <p x-show="verif.derriere === 0 && !verif.a_reprendre" class="font-bold text-emerald-700">La console est à jour : rien à faire.</p>
-                                        <p x-show="verif.derriere === 0 && verif.a_reprendre" class="font-bold text-indigo-700">Le code est déjà téléchargé mais pas encore en service (mise à jour précédente interrompue) : relancez la mise à jour pour la terminer.</p>
+                                        <p x-show="verif.derriere === 0 && verif.a_reprendre" class="font-bold text-[#7122FA]">Le code est déjà téléchargé mais pas encore en service (mise à jour précédente interrompue) : relancez la mise à jour pour la terminer.</p>
                                         <div x-show="verif.derriere > 0">
-                                            <p class="font-bold text-indigo-700"><span x-text="verif.derriere"></span> nouveauté(s) à installer :</p>
+                                            <p class="font-bold text-[#7122FA]"><span x-text="verif.derriere"></span> nouveauté(s) à installer :</p>
                                             <ul class="mt-2 space-y-1">
                                                 <template x-for="c in verif.commits" :key="c[0]">
-                                                    <li><span class="font-mono text-slate-500" x-text="c[0]"></span> <span x-text="c[1]"></span> <span class="text-slate-400" x-text="'(' + c[2] + ')'"></span></li>
+                                                    <li><span class="font-mono text-[#52525B]" x-text="c[0]"></span> <span x-text="c[1]"></span> <span class="text-[#71717A]" x-text="'(' + c[2] + ')'"></span></li>
                                                 </template>
                                             </ul>
                                         </div>
@@ -3596,24 +3361,24 @@
                                         <div x-show="verif.modifies && verif.modifies.length" class="font-semibold text-amber-700">Des fichiers du code ont été modifiés sur le serveur : la mise à jour s'arrêtera à l'étape 2.
                                             <ul class="mt-1 font-mono font-normal"><template x-for="l in (verif.modifies || []).slice(0, 6)" :key="l"><li x-text="l"></li></template></ul></div>
                                         <p x-show="verif.reglages_absents && verif.reglages_absents.length" class="font-semibold text-amber-700">La nouvelle version attend des réglages absents de votre fichier : <span class="font-mono" x-text="(verif.reglages_absents || []).join(', ')"></span>. Ajoutez-les avant de lancer (étape 3).</p>
-                                        <p x-show="verif.espace_libre !== null" :class="verif.espace_libre < 5 * 1024 ** 3 ? 'font-semibold text-red-700' : 'text-slate-500'"
+                                        <p x-show="verif.espace_libre !== null" :class="verif.espace_libre < 5 * 1024 ** 3 ? 'font-semibold text-red-700' : 'text-[#52525B]'"
                                            x-text="'Place libre pour Docker : ' + (verif.espace_libre / 1024 ** 3).toFixed(1).replace('.', ',') + ' Go' + (verif.espace_libre < 5 * 1024 ** 3 ? ' — il faut plus de 5 Go (guide, §9.6).' : '.')"></p>
                                     </div>
                                 </template>
 
-                                <div x-show="horsLigne" class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-800">
+                                <div x-show="horsLigne" class="rounded-lg border border-[#E5D4FF] bg-[#F4EEFF] px-4 py-3 text-xs font-semibold text-indigo-800">
                                     La console redémarre sur la nouvelle version (étape 6) : une à deux minutes. La page se reconnecte seule ; les hôtels ne sont pas touchés.
                                 </div>
 
                                 <template x-if="statut && statut.etat !== 'inactif'">
-                                    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                                    <div class="rounded-xl border border-[#E4E4E7] bg-white p-5">
                                         <ol class="space-y-1.5 text-xs">
                                             <template x-for="(libelle, n) in etapes" :key="n">
                                                 <li class="flex items-center gap-2">
                                                     <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                                                          :class="{ 'bg-emerald-100 text-emerald-700': etatEtape(+n) === 'ok', 'bg-indigo-600 text-white animate-pulse': etatEtape(+n) === 'cours', 'bg-red-100 text-red-700': etatEtape(+n) === 'erreur', 'bg-slate-100 text-slate-400': ['attente', 'saute'].includes(etatEtape(+n)) }"
+                                                          :class="{ 'bg-emerald-100 text-emerald-700': etatEtape(+n) === 'ok', 'bg-[#121316] text-white animate-pulse': etatEtape(+n) === 'cours', 'bg-red-100 text-red-700': etatEtape(+n) === 'erreur', 'bg-slate-100 text-[#71717A]': ['attente', 'saute'].includes(etatEtape(+n)) }"
                                                           x-text="etatEtape(+n) === 'ok' ? '✓' : (etatEtape(+n) === 'erreur' ? '!' : n)"></span>
-                                                    <span :class="etatEtape(+n) === 'attente' || etatEtape(+n) === 'saute' ? 'text-slate-400' : 'text-slate-800 font-semibold'" x-text="'Étape ' + n + ' — ' + libelle"></span>
+                                                    <span :class="etatEtape(+n) === 'attente' || etatEtape(+n) === 'saute' ? 'text-[#71717A]' : 'text-[#121316] font-semibold'" x-text="'Étape ' + n + ' — ' + libelle"></span>
                                                 </li>
                                             </template>
                                         </ol>
@@ -3629,13 +3394,13 @@
 
                                 <div x-show="journal.length" class="rounded-xl bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-slate-300">
                                     <template x-for="(l, i) in journal" :key="i">
-                                        <p :class="{ 'text-emerald-400': l.n === 'ok', 'text-amber-300': l.n === 'warn', 'text-red-400': l.n === 'erreur', 'mt-2 font-bold text-indigo-300': l.n === 'etape' }"><span class="text-slate-500" x-text="l.h"></span> <span x-text="l.m"></span></p>
+                                        <p :class="{ 'text-emerald-400': l.n === 'ok', 'text-amber-300': l.n === 'warn', 'text-red-400': l.n === 'erreur', 'mt-2 font-bold text-indigo-300': l.n === 'etape' }"><span class="text-[#52525B]" x-text="l.h"></span> <span x-text="l.m"></span></p>
                                     </template>
                                 </div>
 
                                 <div x-show="detail">
-                                    <button type="button" @click="voirDetail = !voirDetail" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer" x-text="voirDetail ? 'Masquer le détail des commandes' : 'Afficher le détail des commandes (dernières lignes)'"></button>
-                                    <pre x-show="voirDetail" x-text="detail" class="mt-2 max-h-96 overflow-auto rounded-xl bg-slate-900 p-4 text-[10px] leading-snug text-slate-400 whitespace-pre-wrap"></pre>
+                                    <button type="button" @click="voirDetail = !voirDetail" class="text-xs font-semibold text-[#52525B] hover:text-[#121316] cursor-pointer" x-text="voirDetail ? 'Masquer le détail des commandes' : 'Afficher le détail des commandes (dernières lignes)'"></button>
+                                    <pre x-show="voirDetail" x-text="detail" class="mt-2 max-h-96 overflow-auto rounded-xl bg-[#121316] p-4 text-[10px] leading-snug text-[#71717A] whitespace-pre-wrap"></pre>
                                 </div>
                             </div>
                         </template>
@@ -3644,42 +3409,42 @@
 
                 <template x-if="etat && etat.depot">
                     <div class="space-y-5">
-                        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white overflow-hidden">
                             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 p-5 text-xs">
-                                <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Branche</dt>
-                                    <dd class="mt-1 font-mono text-sm text-slate-800" x-text="etat.branche || '(aucune : HEAD détaché)'"></dd></div>
-                                <div><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Suit</dt>
-                                    <dd class="mt-1 font-mono text-sm text-slate-800" x-text="etat.amont || 'aucune branche distante'"></dd></div>
-                                <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Version installée</dt>
-                                    <dd class="mt-1 text-slate-800"><span class="font-mono" x-text="etat.commit ? etat.commit.hash : ''"></span>
+                                <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Branche</dt>
+                                    <dd class="mt-1 font-mono text-sm text-[#121316]" x-text="etat.branche || '(aucune : HEAD détaché)'"></dd></div>
+                                <div><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Suit</dt>
+                                    <dd class="mt-1 font-mono text-sm text-[#121316]" x-text="etat.amont || 'aucune branche distante'"></dd></div>
+                                <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Version installée</dt>
+                                    <dd class="mt-1 text-[#121316]"><span class="font-mono" x-text="etat.commit ? etat.commit.hash : ''"></span>
                                         <span x-text="etat.commit ? ' — ' + etat.commit.message : ''"></span>
-                                        <span class="text-slate-400" x-text="etat.commit ? ' (' + etat.commit.date + ')' : ''"></span></dd></div>
-                                <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">Dépôt</dt>
+                                        <span class="text-[#71717A]" x-text="etat.commit ? ' (' + etat.commit.date + ')' : ''"></span></dd></div>
+                                <div class="sm:col-span-2"><dt class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Dépôt</dt>
                                     <dd class="mt-1 font-mono text-slate-600 break-all" x-text="etat.remote"></dd></div>
                             </dl>
                             <div x-show="etat.modifies && etat.modifies.length" class="border-t border-amber-200 bg-amber-50 px-5 py-3 text-xs text-amber-900">
                                 <p class="font-bold">Des fichiers du code ont été modifiés à la main : la mise à jour refusera de les écraser.</p>
                                 <ul class="mt-1 font-mono"><template x-for="l in etat.modifies.slice(0, 6)" :key="l"><li x-text="l"></li></template></ul>
                             </div>
-                            <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
+                            <div class="flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3">
                                 <button type="button" @click="verifier()" :disabled="occupe || !etat.amont"
-                                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer">Vérifier les nouveautés</button>
+                                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] disabled:opacity-40 cursor-pointer">Vérifier les nouveautés</button>
                                 <button type="button" @click="lancer()" :disabled="occupe || !etat.amont || etat.detache"
-                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer">Mettre à jour le code (git pull)</button>
-                                <span x-show="occupe" class="text-xs text-slate-500">En cours…</span>
+                                        class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] disabled:opacity-40 cursor-pointer">Mettre à jour le code (git pull)</button>
+                                <span x-show="occupe" class="text-xs text-[#52525B]">En cours…</span>
                             </div>
                         </div>
 
                         <p x-show="erreur" x-text="erreur" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"></p>
 
                         <template x-if="verif">
-                            <div class="rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-sm">
+                            <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 text-xs">
                                 <p x-show="verif.derriere === 0" class="font-bold text-emerald-700">Le code est à jour.</p>
                                 <div x-show="verif.derriere > 0">
-                                    <p class="font-bold text-indigo-700"><span x-text="verif.derriere"></span> nouveau(x) commit(s) disponible(s) :</p>
+                                    <p class="font-bold text-[#7122FA]"><span x-text="verif.derriere"></span> nouveau(x) commit(s) disponible(s) :</p>
                                     <ul class="mt-2 space-y-1">
                                         <template x-for="c in verif.commits" :key="c[0]">
-                                            <li><span class="font-mono text-slate-500" x-text="c[0]"></span> <span x-text="c[1]"></span> <span class="text-slate-400" x-text="'(' + c[2] + ')'"></span></li>
+                                            <li><span class="font-mono text-[#52525B]" x-text="c[0]"></span> <span x-text="c[1]"></span> <span class="text-[#71717A]" x-text="'(' + c[2] + ')'"></span></li>
                                         </template>
                                     </ul>
                                     <p x-show="verif.devant > 0" class="mt-2 font-semibold text-amber-700">Attention : <span x-text="verif.devant"></span> commit(s) local(aux) absent(s) du dépôt — la mise à jour sera refusée (branche divergente).</p>
@@ -3689,7 +3454,7 @@
 
                         <div x-show="journal.length" class="rounded-xl bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-slate-300">
                             <template x-for="(l, i) in journal" :key="i">
-                                <p :class="{ 'text-emerald-400': l.n === 'ok', 'text-amber-300': l.n === 'warn', 'text-red-400': l.n === 'erreur' }"><span class="text-slate-500" x-text="l.h"></span> <span x-text="l.m"></span></p>
+                                <p :class="{ 'text-emerald-400': l.n === 'ok', 'text-amber-300': l.n === 'warn', 'text-red-400': l.n === 'erreur' }"><span class="text-[#52525B]" x-text="l.h"></span> <span x-text="l.m"></span></p>
                             </template>
                             <p x-show="statut && statut.etat === 'termine'" class="mt-2 font-bold" :class="statut && statut.ok ? 'text-emerald-400' : 'text-red-400'" x-text="statut && statut.ok ? 'Terminé.' : 'Échec : voir ci-dessus.'"></p>
                         </div>
@@ -3699,35 +3464,35 @@
         @elseif($activeTab !== 'audit')
             <!-- Placeholder Layout for other tabs -->
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] mt-6">
-                <div class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                    <p class="text-xs font-bold tracking-wider text-slate-400 uppercase">{{ $active['label'] }}</p>
-                    <h2 class="mt-2 text-xl font-bold text-slate-800 tracking-tight">{{ $active['title'] }}</h2>
+                <div class="rounded-lg border border-[#E4E4E7] bg-white p-6">
+                    <p class="text-xs font-bold tracking-wider text-[#71717A] uppercase">{{ $active['label'] }}</p>
+                    <h2 class="mt-2 text-xl font-bold text-[#121316] tracking-tight">{{ $active['title'] }}</h2>
                     <p class="mt-2 text-sm text-slate-600 leading-relaxed">{{ $active['description'] }}</p>
                     
                     <div class="mt-6 grid gap-4 sm:grid-cols-2">
                         @foreach($active['items'] as $item)
-                            <div class="rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-                                <p class="text-sm font-semibold text-slate-800">{{ $item }}</p>
-                                <p class="mt-1 text-xs text-slate-500">Service backend Ã  connecter prochainement.</p>
+                            <div class="rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3">
+                                <p class="text-sm font-semibold text-[#121316]">{{ $item }}</p>
+                                <p class="mt-1 text-xs text-[#52525B]">Service backend Ã  connecter prochainement.</p>
                             </div>
                         @endforeach
                     </div>
                 </div>
                 
-                <aside class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm self-start">
-                    <p class="text-sm font-bold text-slate-800 font-heading">État du module</p>
+                <aside class="rounded-lg border border-[#E4E4E7] bg-white p-5 self-start">
+                    <p class="text-sm font-bold text-[#121316] ">État du module</p>
                     <div class="mt-4 space-y-3 text-xs">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                            <span class="text-slate-500">Interface</span>
+                        <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+                            <span class="text-[#52525B]">Interface</span>
                             <span class="font-bold bg-green-50 text-green-700 px-2 py-0.5 rounded border border-green-200">Prête</span>
                         </div>
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                            <span class="text-slate-500">Backend</span>
-                            <span class="font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">À développer</span>
+                        <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+                            <span class="text-[#52525B]">Backend</span>
+                            <span class="font-bold text-[#71717A] bg-[#FAFAFA] px-2 py-0.5 rounded border border-[#E4E4E7]">À développer</span>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-slate-500">Accès</span>
-                            <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Administrateur</span>
+                            <span class="text-[#52525B]">Accès</span>
+                            <span class="font-bold text-[#7122FA] bg-[#F4EEFF] px-2 py-0.5 rounded border border-[#E5D4FF]">Administrateur</span>
                         </div>
                     </div>
                 </aside>
@@ -3736,15 +3501,15 @@
             <!-- ================= AUDIT & SECURITE LAYOUT ================= -->
             
             <!-- Breadcrumb Path -->
-            <p class="text-[10px] font-bold tracking-widest text-indigo-600 uppercase">AUDIT</p>
+            <p class="text-[10px] font-bold tracking-widest text-[#7122FA] uppercase">AUDIT</p>
             
             <!-- Page Title and Subtitle Row -->
-            <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-slate-200 pb-4">
+            <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 border-b border-[#E4E4E7] pb-4">
                 <div>
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 font-heading">Audit & Sécurité</h1>
-                    <p class="text-xs text-slate-500 mt-1">Suivi des connexions, accès refusés, actions sensibles et interventions admin.</p>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-[#121316] ">Audit & Sécurité</h1>
+                    <p class="text-xs text-[#52525B] mt-1">Suivi des connexions, accès refusés, actions sensibles et interventions admin.</p>
                 </div>
-                <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block sm:text-right">
+                <span class="text-[10px] text-[#71717A] font-semibold uppercase tracking-wider block sm:text-right">
                     Dernière mise Ã  jour : {{ now()->translatedFormat('d F Y â€“ H:i') }}
                 </span>
             </div>
@@ -3753,22 +3518,22 @@
             @if(isset($auditStats))
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
                     <!-- Total logs -->
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex justify-between items-center relative overflow-hidden border-t-4">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 flex justify-between items-center relative overflow-hidden border-t-4">
                         <div>
-                            <p class="text-[9px] font-bold tracking-wider text-slate-400 uppercase">TOTAL DES LOGS</p>
-                            <p class="mt-2 text-3xl font-extrabold text-slate-800">{{ $auditStats['total_logs'] }}</p>
+                            <p class="text-[9px] font-bold tracking-wider text-[#71717A] uppercase">TOTAL DES LOGS</p>
+                            <p class="mt-2 text-3xl font-extrabold text-[#121316]">{{ $auditStats['total_logs'] }}</p>
                         </div>
                         <div class="opacity-40">
-                            <svg class="h-7 w-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-7 w-7 text-[#71717A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
                             </svg>
                         </div>
                     </div>
 
                     <!-- Accès refusés -->
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-red-500">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-red-500">
                         <div>
-                            <p class="text-[9px] font-bold tracking-wider text-slate-400 uppercase">ACCÈS REFUSÉS</p>
+                            <p class="text-[9px] font-bold tracking-wider text-[#71717A] uppercase">ACCÈS REFUSÉS</p>
                             <p class="mt-2 text-3xl font-extrabold text-red-600">{{ $auditStats['access_denied'] }}</p>
                         </div>
                         <div class="opacity-40">
@@ -3779,9 +3544,9 @@
                     </div>
 
                     <!-- Échecs connexion -->
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-emerald-500">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-emerald-500">
                         <div>
-                            <p class="text-[9px] font-bold tracking-wider text-slate-400 uppercase">ÉCHECS CONNEXION</p>
+                            <p class="text-[9px] font-bold tracking-wider text-[#71717A] uppercase">ÉCHECS CONNEXION</p>
                             <p class="mt-2 text-3xl font-extrabold text-emerald-600">{{ $auditStats['failed_logins'] }}</p>
                         </div>
                         <div class="opacity-40">
@@ -3792,22 +3557,22 @@
                     </div>
 
                     <!-- Total comptes -->
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-indigo-500">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-[#7122FA]">
                         <div>
-                            <p class="text-[9px] font-bold tracking-wider text-slate-400 uppercase">TOTAL COMPTES</p>
-                            <p class="mt-2 text-3xl font-extrabold text-indigo-600">{{ $auditStats['total_users'] }}</p>
+                            <p class="text-[9px] font-bold tracking-wider text-[#71717A] uppercase">TOTAL COMPTES</p>
+                            <p class="mt-2 text-3xl font-extrabold text-[#7122FA]">{{ $auditStats['total_users'] }}</p>
                         </div>
                         <div class="opacity-40">
-                            <svg class="h-7 w-7 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-7 w-7 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                             </svg>
                         </div>
                     </div>
 
                     <!-- Comptes désactivés -->
-                    <div class="bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-amber-500">
+                    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 flex justify-between items-center relative overflow-hidden border-t-4 border-amber-500">
                         <div>
-                            <p class="text-[9px] font-bold tracking-wider text-slate-400 uppercase">COMPTES DÉSACTIVÉS</p>
+                            <p class="text-[9px] font-bold tracking-wider text-[#71717A] uppercase">COMPTES DÉSACTIVÉS</p>
                             <p class="mt-2 text-3xl font-extrabold text-amber-600">{{ $auditStats['inactive_users'] }}</p>
                         </div>
                         <div class="opacity-40">
@@ -3820,42 +3585,42 @@
             @endif
 
             <!-- Legend Banner -->
-            <div class="mt-6 bg-white rounded-lg border border-slate-200 px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center gap-x-6 gap-y-2.5 shadow-sm">
-                <span class="font-extrabold tracking-wider uppercase text-slate-400 text-[10px]">LÉGENDE :</span>
+            <div class="mt-6 bg-white rounded-lg border border-[#E4E4E7] px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center gap-x-6 gap-y-2.5">
+                <span class="font-extrabold tracking-wider uppercase text-[#71717A] text-[10px]">LÉGENDE :</span>
                 <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-green-500 shadow-sm"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>
                     <span>Succès / Connexion réussie</span>
                 </span>
                 <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-red-500 shadow-sm"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
                     <span>Danger / Accès refusé</span>
                 </span>
                 <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-orange-500 shadow-sm"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-orange-500"></span>
                     <span>Avertissement / Action sensible</span>
                 </span>
                 <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-blue-500 shadow-sm"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
                     <span>Info / Déconnexion</span>
                 </span>
                 <span class="flex items-center gap-2">
-                    <span class="h-2.5 w-2.5 rounded-full bg-slate-500 shadow-sm"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#FAFAFA]0"></span>
                     <span>Neutre / Système</span>
                 </span>
             </div>
 
             <!-- Sub-Tabs Navigation -->
-            <div class="mt-8 border-b border-slate-200">
+            <div class="mt-8 border-b border-[#E4E4E7]">
                 <div class="flex gap-6">
                     <a 
                         href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'logs']) }}" 
-                        class="border-b-2 pb-3 text-sm font-semibold transition {{ $subTab === 'logs' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
+                        class="border-b-2 pb-3 text-sm font-semibold transition {{ $subTab === 'logs' ? 'border-indigo-600 text-[#7122FA]' : 'border-transparent text-[#52525B] hover:text-[#121316]' }}"
                     >
                         Journal d'Audit
                     </a>
                     <a 
                         href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'users']) }}" 
-                        class="border-b-2 pb-3 text-sm font-semibold transition {{ $subTab === 'users' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
+                        class="border-b-2 pb-3 text-sm font-semibold transition {{ $subTab === 'users' ? 'border-indigo-600 text-[#7122FA]' : 'border-transparent text-[#52525B] hover:text-[#121316]' }}"
                     >
                         Sécurité des Comptes
                     </a>
@@ -3866,14 +3631,14 @@
                 <!-- ================= JOURNAL D'AUDIT TAB ================= -->
                 
                 <!-- Filters Grid Card -->
-                <form method="GET" action="{{ route('tech.dashboard') }}" class="mt-6 bg-white border border-slate-200 rounded-lg p-5 shadow-sm">
+                <form method="GET" action="{{ route('tech.dashboard') }}" class="mt-6 bg-white border border-[#E4E4E7] rounded-lg p-5">
                     <input type="hidden" name="tab" value="audit">
                     <input type="hidden" name="sub" value="logs">
                     
                     <div class="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                         <div>
-                            <label for="tenant_id" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Établissement</label>
-                            <select id="tenant_id" name="tenant_id" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="tenant_id" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Établissement</label>
+                            <select id="tenant_id" name="tenant_id" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                                 <option value="">Tous les établissements</option>
                                 @foreach($tenants as $tenant)
                                     <option value="{{ $tenant->id }}" {{ request('tenant_id') == $tenant->id ? 'selected' : '' }}>
@@ -3884,8 +3649,8 @@
                         </div>
                         
                         <div>
-                            <label for="user_id" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Utilisateur</label>
-                            <select id="user_id" name="user_id" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="user_id" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Utilisateur</label>
+                            <select id="user_id" name="user_id" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                                 <option value="">Tous les utilisateurs</option>
                                 @foreach($allUsers as $u)
                                     <option value="{{ $u->id }}" {{ request('user_id') == $u->id ? 'selected' : '' }}>
@@ -3896,8 +3661,8 @@
                         </div>
 
                         <div>
-                            <label for="event_type" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Type d'événement</label>
-                            <select id="event_type" name="event_type" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="event_type" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Type d'événement</label>
+                            <select id="event_type" name="event_type" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                                 <option value="">Tous les types</option>
                                 <option value="login" {{ request('event_type') === 'login' ? 'selected' : '' }}>Connexion réussie</option>
                                 <option value="logout" {{ request('event_type') === 'logout' ? 'selected' : '' }}>Déconnexion</option>
@@ -3909,8 +3674,8 @@
                         </div>
 
                         <div>
-                            <label for="module" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Module</label>
-                            <select id="module" name="module" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="module" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Module</label>
+                            <select id="module" name="module" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                                 <option value="">Tous les modules</option>
                                 <option value="auth" {{ request('module') === 'auth' ? 'selected' : '' }}>Authentification</option>
                                 <option value="security" {{ request('module') === 'security' ? 'selected' : '' }}>Sécurité</option>
@@ -3923,30 +3688,30 @@
                         </div>
 
                         <div>
-                            <label for="date_from" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Du</label>
-                            <input type="date" id="date_from" name="date_from" value="{{ request('date_from') }}" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="date_from" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Du</label>
+                            <input type="date" id="date_from" name="date_from" value="{{ request('date_from') }}" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                         </div>
 
                         <div>
-                            <label for="date_to" class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Au</label>
-                            <input type="date" id="date_to" name="date_to" value="{{ request('date_to') }}" class="mt-1.5 block w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                            <label for="date_to" class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Au</label>
+                            <input type="date" id="date_to" name="date_to" value="{{ request('date_to') }}" class="mt-1.5 block w-full rounded-md border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500">
                         </div>
                     </div>
                     
                     <div class="mt-4 flex items-center gap-2">
-                        <a href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'logs']) }}" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                        <a href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'logs']) }}" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#FAFAFA] transition">
                             Réinitialiser
                         </a>
-                        <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">
+                        <button type="submit" class="rounded-md bg-[#121316] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7122FA] transition">
                             Filtrer
                         </button>
                     </div>
                 </form>
 
                 <!-- Responsive Grid Logs List (Table styled) -->
-                <div class="mt-6 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+                <div class="mt-6 bg-white border border-[#E4E4E7] rounded-lg overflow-hidden">
                     <!-- Column Headers (Hidden on Mobile) -->
-                    <div class="hidden md:grid grid-cols-[140px_220px_190px_1fr_120px] bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-extrabold uppercase tracking-wider py-3.5 px-5">
+                    <div class="hidden md:grid grid-cols-[140px_220px_190px_1fr_120px] bg-[#FAFAFA] border-b border-[#E4E4E7] text-[#71717A] text-[10px] font-extrabold uppercase tracking-wider py-3.5 px-5">
                         <div>Date & heure</div>
                         <div>Utilisateur</div>
                         <div>Statut / Module</div>
@@ -3954,13 +3719,13 @@
                         <div class="text-right">Détails</div>
                     </div>
                     
-                    <div class="divide-y divide-slate-100">
+                    <div class="divide-y divide-[#E4E4E7]">
                         @forelse($logs as $log)
                             @php
                                 $borderClass = 'border-l-4 border-slate-400';
-                                $statusBadgeClass = 'text-slate-700 bg-slate-50 border-slate-200';
+                                $statusBadgeClass = 'text-slate-700 bg-[#FAFAFA] border-[#E4E4E7]';
                                 $statusText = 'Système';
-                                $dotClass = 'bg-slate-500';
+                                $dotClass = 'bg-[#FAFAFA]0';
                                 
                                 if ($log->event_type === 'login') {
                                     $borderClass = 'border-l-4 border-green-500';
@@ -3984,46 +3749,46 @@
                                     $dotClass = 'bg-blue-500';
                                 } elseif ($log->event_type === 'failed_login') {
                                     $borderClass = 'border-l-4 border-slate-500';
-                                    $statusBadgeClass = 'text-slate-700 bg-slate-50 border-slate-200';
+                                    $statusBadgeClass = 'text-slate-700 bg-[#FAFAFA] border-[#E4E4E7]';
                                     $statusText = 'Échec connexion';
-                                    $dotClass = 'bg-slate-500';
+                                    $dotClass = 'bg-[#FAFAFA]0';
                                 }
                                 
                                 $moduleBadgeColors = [
-                                    'auth' => 'bg-slate-100 text-slate-600 border-slate-200',
+                                    'auth' => 'bg-slate-100 text-slate-600 border-[#E4E4E7]',
                                     'security' => 'bg-red-50 text-red-600 border-red-100',
                                     'bookings' => 'bg-amber-50 text-amber-600 border-amber-100',
                                     'restaurant' => 'bg-emerald-50 text-emerald-600 border-emerald-100',
                                     'shop' => 'bg-purple-50 text-purple-600 border-purple-100',
-                                    'rooms' => 'bg-indigo-50 text-indigo-600 border-indigo-100',
+                                    'rooms' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                                     'users' => 'bg-sky-50 text-sky-600 border-sky-100',
                                 ];
                             @endphp
-                            <div class="grid grid-cols-1 md:grid-cols-[140px_220px_190px_1fr_120px] items-start py-4 px-5 hover:bg-slate-50/70 transition duration-150 gap-2 md:gap-0 {{ $borderClass }}">
+                            <div class="grid grid-cols-1 md:grid-cols-[140px_220px_190px_1fr_120px] items-start py-4 px-5 hover:bg-[#FAFAFA]/70 transition duration-150 gap-2 md:gap-0 {{ $borderClass }}">
                                 <!-- Date & Heure -->
-                                <div class="text-xs text-slate-800">
+                                <div class="text-xs text-[#121316]">
                                     <div class="font-bold">{{ $log->created_at->translatedFormat('d M Y') }}</div>
-                                    <div class="text-[10px] text-slate-400 font-semibold mt-0.5">{{ $log->created_at->translatedFormat('H:i') }}</div>
+                                    <div class="text-[10px] text-[#71717A] font-semibold mt-0.5">{{ $log->created_at->translatedFormat('H:i') }}</div>
                                 </div>
                                 
                                 <!-- Utilisateur -->
                                 <div class="text-xs pr-4">
                                     @if($log->user)
-                                        <div class="font-bold text-slate-800 truncate">{{ $log->user->name }}</div>
-                                        <div class="text-[10px] text-slate-400 truncate mt-0.5">{{ $log->user->email }}</div>
+                                        <div class="font-bold text-[#121316] truncate">{{ $log->user->name }}</div>
+                                        <div class="text-[10px] text-[#71717A] truncate mt-0.5">{{ $log->user->email }}</div>
                                         @if($log->tenant)
                                             <div class="inline-block mt-1 bg-blue-50 text-blue-600 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-100 uppercase tracking-wide">
                                                 {{ $log->tenant->name }}
                                             </div>
                                         @endif
                                     @else
-                                        <span class="text-slate-400 italic">Visiteur Anonyme</span>
+                                        <span class="text-[#71717A] italic">Visiteur Anonyme</span>
                                     @endif
                                 </div>
                                 
                                 <!-- Statut / Module Badges -->
                                 <div class="flex flex-row md:flex-col gap-1.5 items-center md:items-start text-[10px]">
-                                    <span class="inline-flex rounded border px-1.5 py-0.5 font-bold uppercase tracking-wider {{ $moduleBadgeColors[$log->module] ?? 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                                    <span class="inline-flex rounded border px-1.5 py-0.5 font-bold uppercase tracking-wider {{ $moduleBadgeColors[$log->module] ?? 'bg-slate-100 text-slate-600 border-[#E4E4E7]' }}">
                                         {{ $log->module ?? 'global' }}
                                     </span>
                                     <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-bold {{ $statusBadgeClass }}">
@@ -4033,15 +3798,15 @@
                                 </div>
                                 
                                 <!-- Description -->
-                                <div class="text-xs text-slate-800 pr-4 leading-relaxed">
-                                    <div class="font-semibold text-slate-800">{{ $log->action }}</div>
+                                <div class="text-xs text-[#121316] pr-4 leading-relaxed">
+                                    <div class="font-semibold text-[#121316]">{{ $log->action }}</div>
                                     <!-- IP & User-Agent Box -->
-                                    <div class="mt-1.5 inline-flex items-center gap-2 bg-slate-50 border border-slate-100 rounded px-2.5 py-1 text-[10px] text-slate-400 font-mono w-full max-w-lg shadow-2xs">
-                                        <span class="font-bold text-slate-500 bg-slate-200 px-1 rounded text-[8px] tracking-wide">IP</span>
+                                    <div class="mt-1.5 inline-flex items-center gap-2 bg-[#FAFAFA] border border-[#E4E4E7] rounded px-2.5 py-1 text-[10px] text-[#71717A] font-mono w-full max-w-lg shadow-2xs">
+                                        <span class="font-bold text-[#52525B] bg-slate-200 px-1 rounded text-[8px] tracking-wide">IP</span>
                                         <span class="text-slate-700 font-semibold">{{ $log->ip_address ?? '127.0.0.1' }}</span>
                                         @if($log->user_agent)
                                             <span class="text-slate-300">â€¢</span>
-                                            <span class="truncate max-w-[260px] text-slate-600 hover:text-slate-800 cursor-help" title="{{ $log->user_agent }}">{{ $log->user_agent }}</span>
+                                            <span class="truncate max-w-[260px] text-slate-600 hover:text-[#121316] cursor-help" title="{{ $log->user_agent }}">{{ $log->user_agent }}</span>
                                         @endif
                                     </div>
                                 </div>
@@ -4049,7 +3814,7 @@
                                 <!-- Details Trigger (AlpineJS Popover) -->
                                 <div class="text-right text-xs whitespace-nowrap relative self-center md:self-start mt-2 md:mt-0" x-data="{ open: false }">
                                     @if($log->payload)
-                                        <button @click="open = !open" type="button" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-bold transition">
+                                        <button @click="open = !open" type="button" class="inline-flex items-center gap-1 text-[#7122FA] hover:text-indigo-800 font-bold transition">
                                             <span>Voir variables</span>
                                             <span class="text-[9px]">â†—</span>
                                         </button>
@@ -4057,18 +3822,18 @@
                                         <!-- Code Popover box -->
                                         <div x-show="open" @click.away="open = false" x-transition class="absolute z-20 mt-2 right-0 w-80 rounded-lg border border-slate-800 bg-slate-950 text-slate-200 text-left p-4 shadow-xl font-mono text-[10px] max-h-64 overflow-auto">
                                             <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
-                                                <span class="font-bold text-slate-400 uppercase tracking-wider text-[9px]">Variables d'événement</span>
-                                                <button @click="open = false" class="text-slate-400 hover:text-white">&times;</button>
+                                                <span class="font-bold text-[#71717A] uppercase tracking-wider text-[9px]">Variables d'événement</span>
+                                                <button @click="open = false" class="text-[#71717A] hover:text-white">&times;</button>
                                             </div>
                                             <pre class="whitespace-pre-wrap">{{ json_encode($log->payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
                                         </div>
                                     @else
-                                        <span class="text-slate-400 italic text-[10px]">Aucune variable</span>
+                                        <span class="text-[#71717A] italic text-[10px]">Aucune variable</span>
                                     @endif
                                 </div>
                             </div>
                         @empty
-                            <div class="py-12 text-center text-slate-400 italic text-xs">
+                            <div class="py-12 text-center text-[#71717A] italic text-xs">
                                 Aucun log d'audit correspondant aux critères de filtrage.
                             </div>
                         @endforelse
@@ -4090,7 +3855,7 @@
                     <input type="hidden" name="sub" value="users">
                     <div class="relative flex-1">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                            <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <svg class="h-4 w-4 text-[#71717A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </span>
@@ -4099,23 +3864,23 @@
                             name="user_search" 
                             value="{{ request('user_search') }}" 
                             placeholder="Rechercher par nom, email ou rôle..." 
-                            class="block w-full rounded-md border border-slate-200 bg-white pl-10 pr-3 py-2.5 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-2xs"
+                            class="block w-full rounded-md border border-[#E4E4E7] bg-white pl-10 pr-3 py-2.5 text-xs text-slate-700 outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-indigo-500 shadow-2xs"
                         >
                     </div>
-                    <button type="submit" class="rounded-md bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-sm">
+                    <button type="submit" class="rounded-md bg-[#121316] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#7122FA] transition">
                         Rechercher
                     </button>
                     @if(request()->filled('user_search'))
-                        <a href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'users']) }}" class="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center">
+                        <a href="{{ route('tech.dashboard', ['tab' => 'audit', 'sub' => 'users']) }}" class="rounded-md border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-[#FAFAFA] transition flex items-center">
                             Effacer
                         </a>
                     @endif
                 </form>
 
                 <!-- Accounts Grid Table -->
-                <div class="mt-6 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+                <div class="mt-6 bg-white border border-[#E4E4E7] rounded-lg overflow-hidden">
                     <!-- Column Headers (Hidden on Mobile) -->
-                    <div class="hidden md:grid grid-cols-[260px_160px_190px_190px_1fr] bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-extrabold uppercase tracking-wider py-3.5 px-5">
+                    <div class="hidden md:grid grid-cols-[260px_160px_190px_190px_1fr] bg-[#FAFAFA] border-b border-[#E4E4E7] text-[#71717A] text-[10px] font-extrabold uppercase tracking-wider py-3.5 px-5">
                         <div>Utilisateur</div>
                         <div>Rôle</div>
                         <div>Dernière Connexion</div>
@@ -4123,20 +3888,20 @@
                         <div class="text-right">Actions de Sécurité</div>
                     </div>
                     
-                    <div class="divide-y divide-slate-100">
+                    <div class="divide-y divide-[#E4E4E7]">
                         @forelse($users as $u)
-                            <div class="grid grid-cols-1 md:grid-cols-[260px_160px_190px_190px_1fr] items-center py-4 px-5 hover:bg-slate-50/70 transition duration-150 gap-2.5 md:gap-0">
+                            <div class="grid grid-cols-1 md:grid-cols-[260px_160px_190px_190px_1fr] items-center py-4 px-5 hover:bg-[#FAFAFA]/70 transition duration-150 gap-2.5 md:gap-0">
                                 <!-- User Identity -->
                                 <div class="text-xs">
-                                    <div class="font-bold text-slate-800">{{ $u->name }}</div>
-                                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $u->email }}</div>
+                                    <div class="font-bold text-[#121316]">{{ $u->name }}</div>
+                                    <div class="text-[10px] text-[#71717A] mt-0.5">{{ $u->email }}</div>
                                     <div class="mt-1">
                                         @if($u->tenant)
                                             <span class="bg-blue-50 text-blue-600 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-100 uppercase tracking-wide">
                                                 {{ $u->tenant->name }}
                                             </span>
                                         @else
-                                            <span class="bg-slate-900 text-white text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-800 uppercase tracking-wide">
+                                            <span class="bg-[#121316] text-white text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-800 uppercase tracking-wide">
                                                 Admin Global
                                             </span>
                                         @endif
@@ -4152,9 +3917,9 @@
                                 <div class="text-xs text-slate-600">
                                     @if($u->last_login_at)
                                         <span class="font-semibold text-slate-700">{{ $u->last_login_at->translatedFormat('d M Y') }}</span>
-                                        <div class="text-[10px] text-slate-400 mt-0.5">{{ $u->last_login_at->translatedFormat('H:i') }}</div>
+                                        <div class="text-[10px] text-[#71717A] mt-0.5">{{ $u->last_login_at->translatedFormat('H:i') }}</div>
                                     @else
-                                        <span class="text-slate-400 italic">Aucune connexion</span>
+                                        <span class="text-[#71717A] italic">Aucune connexion</span>
                                     @endif
                                 </div>
                                 
@@ -4164,7 +3929,7 @@
                                         {{ $u->is_active ? 'Actif' : 'Désactivé' }}
                                     </span>
                                     
-                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $u->isOnline() ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200' }}">
+                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $u->isOnline() ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-[#FAFAFA] text-[#52525B] border-[#E4E4E7]' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $u->isOnline() ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
                                         {{ $u->isOnline() ? 'En ligne' : 'Hors ligne' }}
                                     </span>
@@ -4178,7 +3943,7 @@
                                                 @csrf
                                                 <button 
                                                     type="submit" 
-                                                    class="rounded-md border px-3 py-1.5 text-xs font-semibold transition shadow-sm {{ $u->is_active ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:border-red-300' : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100 hover:border-green-300' }}"
+                                                    class="rounded-md border px-3 py-1.5 text-xs font-semibold transition {{ $u->is_active ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:border-red-300' : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100 hover:border-green-300' }}"
                                                 >
                                                     {{ $u->is_active ? 'Désactiver' : 'Activer' }}
                                                 </button>
@@ -4188,19 +3953,19 @@
                                                 @csrf
                                                 <button 
                                                     type="submit" 
-                                                    class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition shadow-sm"
+                                                    class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#FAFAFA] hover:border-slate-400 transition"
                                                 >
                                                     Réinitialiser MDP
                                                 </button>
                                             </form>
                                         </div>
                                     @else
-                                        <span class="text-slate-400 italic text-[10px]">Mon compte</span>
+                                        <span class="text-[#71717A] italic text-[10px]">Mon compte</span>
                                     @endif
                                 </div>
                             </div>
                         @empty
-                            <div class="py-12 text-center text-slate-400 italic text-xs">
+                            <div class="py-12 text-center text-[#71717A] italic text-xs">
                                 Aucun utilisateur trouvé.
                             </div>
                         @endforelse
@@ -4215,11 +3980,9 @@
             
         @endif
 
-     </main>
-
-@if($isOwner)
-    @include('admin.business.partials.interpellation-modal', ['tenants' => $tenants ?? collect()])
-@endif
-
-</body>
-</html>
+    @if($isOwner)
+        <x-slot:scripts>
+            @include('admin.business.partials.interpellation-modal', ['tenants' => $tenants ?? collect()])
+        </x-slot:scripts>
+    @endif
+</x-erp-shell>

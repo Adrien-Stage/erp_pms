@@ -13,20 +13,20 @@
     <style>
         * { font-family: DejaVu Sans, sans-serif; }
         body { color: #1e293b; font-size: 11px; margin: 0; }
-        h1 { font-size: 20px; margin: 0 0 2px; color: #4f46e5; }
+        h1 { font-size: 20px; margin: 0 0 2px; color: #7122FA; }
         .sub { color: #64748b; font-size: 10px; margin-bottom: 16px; }
-        h2 { font-size: 13px; margin: 18px 0 6px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 3px; }
+        h2 { font-size: 13px; margin: 18px 0 6px; color: #121316; border-bottom: 2px solid #e2e8f0; padding-bottom: 3px; }
         table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-        th { background: #4f46e5; color: #fff; text-align: left; padding: 5px 7px; font-size: 9px; text-transform: uppercase; }
+        th { background: #7122FA; color: #fff; text-align: left; padding: 5px 7px; font-size: 9px; text-transform: uppercase; }
         td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
         .num { text-align: right; }
         .kpi { width: 100%; margin-bottom: 6px; }
         .kpi td { border: none; padding: 6px 8px; }
         .kpi .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
         .kpi .label { font-size: 9px; color: #64748b; text-transform: uppercase; }
-        .kpi .value { font-size: 14px; font-weight: bold; color: #0f172a; }
+        .kpi .value { font-size: 14px; font-weight: bold; color: #121316; }
         .bar-track { background: #f1f5f9; border-radius: 3px; height: 8px; width: 100%; }
-        .bar { background: #4f46e5; height: 8px; border-radius: 3px; }
+        .bar { background: #7122FA; height: 8px; border-radius: 3px; }
         .neg { color: #dc2626; }
         .foot { margin-top: 24px; color: #94a3b8; font-size: 9px; text-align: center; }
     </style>

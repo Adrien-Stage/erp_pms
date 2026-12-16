@@ -104,36 +104,8 @@
         'apercu'  => route($prefixe . 'establishments.permissions.preview', $tenant),
     ];
 @endphp
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <x-favicon />
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Wetchah ERP — Droits & rôles · {{ $tenant->name }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-gray-100 font-sans antialiased">
-
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-            <div class="flex items-center gap-3">
-                <x-brand variant="mark" class="h-9 shrink-0" />
-                <div>
-                    <h1 class="text-xl font-semibold leading-tight text-gray-800">Droits &amp; rôles</h1>
-                    <p class="mt-0.5 text-xs text-gray-500">{{ $tenant->name }}</p>
-                </div>
-            </div>
-            <a href="{{ route($prefixe . 'establishments.show', $tenant) }}"
-               class="text-xs font-medium text-gray-500 hover:text-gray-800">&larr; Retour à l'établissement</a>
-        </div>
-    </header>
-
-    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-5">
+<x-erp-shell :activeTab="auth()->user()?->isTechAdmin() ? 'tenants' : 'establishments'" :title="'Wetchah ERP — Droits & rôles · ' . $tenant->name" breadcrumb="Droits & rôles" :backUrl="route((auth()->user()?->isTechAdmin() ? 'tech.' : 'business.') . 'establishments.show', $tenant)" :backLabel="$tenant->name">
+<div class="space-y-5">
 
         @if(session('success'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
@@ -156,15 +128,15 @@
             </div>
         @endif
 
-        <nav class="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Rubriques">
+        <nav class="flex flex-wrap gap-1 rounded-xl border border-[#E4E4E7] bg-white p-1" role="tablist" aria-label="Rubriques">
             @foreach($onglets as $cle => [$libelle, $compte])
                 <button type="button" role="tab" data-onglet="{{ $cle }}"
                         aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}"
                         class="onglet rounded-lg px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400
-                            {{ $onglet === $cle ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100' }}">
+                            {{ $onglet === $cle ? 'bg-[#121316] text-white' : 'text-[#52525B] hover:bg-[#F3F4F6]' }}">
                     {{ $libelle }}
                     @if($compte !== null)
-                        <span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] {{ $onglet === $cle ? 'bg-white/20' : 'bg-slate-100 text-slate-500' }}">{{ $compte }}</span>
+                        <span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] {{ $onglet === $cle ? 'bg-white/20' : 'bg-[#F3F4F6] text-[#52525B]' }}">{{ $compte }}</span>
                     @endif
                 </button>
             @endforeach
@@ -172,7 +144,7 @@
 
         {{-- ==================== MATRICE ==================== --}}
         <section data-panneau="matrice" class="{{ $onglet === 'matrice' ? '' : 'hidden' }} space-y-4">
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 <p>
                     Chaque case dit si le rôle détient le droit. Le <strong>modèle</strong> vient de l'application ;
                     cet écran règle la <strong>couche de la console</strong> — cocher une case vide pose une
@@ -195,20 +167,20 @@
                 @method('PUT')
                 <input type="hidden" name="empreinte" value="{{ $matrice['empreinte'] ?? '' }}">
 
-                <div class="sticky top-0 z-40 mb-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
+                <div class="sticky top-0 z-40 mb-3 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2.5">
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="relative min-w-[14rem] flex-1">
-                            <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                            <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
                                  fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                             </svg>
                             <label for="recherche" class="sr-only">Filtrer les droits</label>
                             <input type="search" id="recherche" autocomplete="off"
                                    placeholder="Filtrer un droit — « economat », « supprimer », « ledger.periods »…"
-                                   class="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-500">
+                                   class="w-full rounded-lg border border-[#D4D4D8] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-500">
                         </div>
                         <label for="filtre-role" class="sr-only">Rôle affiché</label>
-                        <select id="filtre-role" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-slate-500">
+                        <select id="filtre-role" class="rounded-lg border border-[#D4D4D8] px-2.5 py-1.5 text-xs outline-none focus:border-slate-500">
                             <option value="">Tous les rôles</option>
                             @foreach($groupes as $groupe => $membres)
                                 <optgroup label="{{ $services[$groupe] ?? $groupe }}">
@@ -218,16 +190,16 @@
                                 </optgroup>
                             @endforeach
                         </select>
-                        <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600">
-                            <input type="checkbox" id="filtre-ecarts" class="rounded border-slate-300">
+                        <label class="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#52525B]">
+                            <input type="checkbox" id="filtre-ecarts" class="rounded border-[#D4D4D8]">
                             Écarts seulement
                         </label>
                         <div class="ml-auto flex items-center gap-2">
-                            <button type="button" data-plier="ouvrir" class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Tout déplier</button>
-                            <button type="button" data-plier="fermer" class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">Tout replier</button>
+                            <button type="button" data-plier="ouvrir" class="rounded-lg border border-[#D4D4D8] px-2.5 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAFAFA]">Tout déplier</button>
+                            <button type="button" data-plier="fermer" class="rounded-lg border border-[#D4D4D8] px-2.5 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAFAFA]">Tout replier</button>
                         </div>
                     </div>
-                    <p id="resultat-filtre" class="mt-1.5 hidden text-[11px] text-slate-500"></p>
+                    <p id="resultat-filtre" class="mt-1.5 hidden text-[11px] text-[#52525B]"></p>
                 </div>
 
                 @foreach($parModule as $module => $droits)
@@ -241,14 +213,14 @@
                             }
                         }
                     @endphp
-                    <details class="module group mb-4 overflow-hidden rounded-xl border border-slate-200 bg-white" @if($ecartsDuModule > 0) open @endif>
-                        <summary class="flex cursor-pointer select-none items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5 hover:bg-slate-100">
+                    <details class="module group mb-4 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white" @if($ecartsDuModule > 0) open @endif>
+                        <summary class="flex cursor-pointer select-none items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5 hover:bg-[#F3F4F6]">
                             <div class="flex items-center gap-2">
-                                <svg class="h-3.5 w-3.5 text-slate-400 transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <svg class="h-3.5 w-3.5 text-[#71717A] transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                                 </svg>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ $module }}</h3>
-                                <span class="text-[11px] font-normal text-slate-400">{{ count($droits) }} droit(s)</span>
+                                <span class="text-[11px] font-normal text-[#71717A]">{{ count($droits) }} droit(s)</span>
                             </div>
                             <span class="badge-ecarts rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 {{ $ecartsDuModule > 0 ? '' : 'hidden' }}">
                                 <span class="compte">{{ $ecartsDuModule }}</span> écart(s)
@@ -259,7 +231,7 @@
                             <table class="w-full border-separate border-spacing-0 text-xs">
                                 <thead>
                                     <tr>
-                                        <th class="sticky left-0 top-0 z-30 min-w-[16rem] border-b border-r border-slate-200 bg-slate-50 px-4 py-2 text-left font-semibold text-slate-500">
+                                        <th class="sticky left-0 top-0 z-30 min-w-[16rem] border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2 text-left font-semibold text-[#52525B]">
                                             Droit
                                         </th>
                                         @foreach($colonnes as $index => $role)
@@ -268,13 +240,13 @@
                                                 $debutDeGroupe = $index === 0 || $groupeDe($colonnes[$index - 1]) !== $groupe;
                                             @endphp
                                             <th data-colonne="{{ $role['slug'] }}" scope="col"
-                                                class="sticky top-0 z-20 min-w-[5.5rem] border-b border-slate-200 bg-slate-50 px-2 py-1.5 text-center align-bottom font-semibold text-slate-600 {{ $debutDeGroupe ? 'border-l-2 border-l-slate-300' : '' }}"
+                                                class="sticky top-0 z-20 min-w-[5.5rem] border-b border-[#E4E4E7] bg-[#FAFAFA] px-2 py-1.5 text-center align-bottom font-semibold text-[#52525B] {{ $debutDeGroupe ? 'border-l-2 border-l-slate-300' : '' }}"
                                                 title="{{ $role['description'] ?? $role['name'] }}">
                                                 @if($debutDeGroupe)
-                                                    <span class="block text-left text-[9px] font-bold uppercase tracking-wider text-slate-400">{{ $services[$groupe] ?? $groupe }}</span>
+                                                    <span class="block text-left text-[9px] font-bold uppercase tracking-wider text-[#71717A]">{{ $services[$groupe] ?? $groupe }}</span>
                                                 @endif
                                                 <span class="block text-[10px] leading-tight">{{ $role['name'] }}</span>
-                                                <span class="mt-0.5 block text-[9px] font-normal text-slate-400">
+                                                <span class="mt-0.5 block text-[9px] font-normal text-[#71717A]">
                                                     {{ $role['level'] === null ? 'Transversal' : 'N' . $role['level'] }} · {{ $role['titulaires'] ?? 0 }} pers.
                                                 </span>
                                             </th>
@@ -284,15 +256,15 @@
                                 <tbody>
                                     @foreach($droits as $droit => $detenteurs)
                                         <tr class="group">
-                                            <th scope="row" class="sticky left-0 z-10 border-b border-r border-slate-100 bg-white px-4 py-1.5 text-left font-mono text-[11px] font-normal text-slate-700 group-hover:bg-slate-50">
+                                            <th scope="row" class="sticky left-0 z-10 border-b border-r border-[#E4E4E7] bg-white px-4 py-1.5 text-left font-mono text-[11px] font-normal text-slate-700 group-hover:bg-[#FAFAFA]">
                                                 @isset($classement[$droit])
-                                                    <span class="block font-sans font-semibold text-slate-800">{{ $classement[$droit]['ecran'] }} — {{ $classement[$droit]['action'] }}</span>
-                                                    <span class="text-[10px] text-slate-400">{{ $droit }}</span>
+                                                    <span class="block font-sans font-semibold text-[#121316]">{{ $classement[$droit]['ecran'] }} — {{ $classement[$droit]['action'] }}</span>
+                                                    <span class="text-[10px] text-[#71717A]">{{ $droit }}</span>
                                                 @else
                                                     {{ $droit }}
                                                 @endisset
                                                 @if(!isset($ecritures[$droit]))
-                                                    <span class="ml-1 rounded bg-slate-100 px-1 font-sans text-[9px] text-slate-500">lecture</span>
+                                                    <span class="ml-1 rounded bg-[#F3F4F6] px-1 font-sans text-[9px] text-[#52525B]">lecture</span>
                                                 @endif
                                             </th>
                                             @foreach($colonnes as $index => $role)
@@ -307,7 +279,7 @@
                                                     $nominativesIci = $nominativesParCase[$cle] ?? [];
                                                 @endphp
                                                 <td data-colonne="{{ $role['slug'] }}"
-                                                    class="cellule border-b border-slate-100 px-2 py-1.5 text-center group-hover:bg-slate-50 {{ $debutDeGroupe ? 'border-l-2 border-l-slate-200' : '' }}">
+                                                    class="cellule border-b border-[#E4E4E7] px-2 py-1.5 text-center group-hover:bg-[#FAFAFA] {{ $debutDeGroupe ? 'border-l-2 border-l-slate-200' : '' }}">
                                                     <div class="inline-flex items-center gap-1">
                                                         <input type="checkbox"
                                                                aria-label="{{ $role['name'] }} — {{ $droit }}"
@@ -320,7 +292,7 @@
                                                                @checked($coche)
                                                                @disabled($fige)
                                                                @if($fige) title="L'administrateur ne se règle pas : il consulte tout et n'écrit que la configuration et les comptes." @endif
-                                                               class="{{ $fige ? '' : 'case-droit' }} rounded border-slate-300 {{ $ecartConsole ? 'ring-2 ring-amber-400' : '' }}">
+                                                               class="{{ $fige ? '' : 'case-droit' }} rounded border-[#D4D4D8] {{ $ecartConsole ? 'ring-2 ring-amber-400' : '' }}">
                                                         @if($ecartHotel)
                                                             <span class="rounded px-1 text-[9px] font-bold {{ $ecartHotel['effect'] === 'deny' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700' }}"
                                                                   title="Posé par l'hôtel : {{ $ecartHotel['effect'] === 'deny' ? 'refus' : 'autorisation' }}{{ !empty($ecartHotel['reason']) ? ' — ' . $ecartHotel['reason'] : '' }}">H</span>
@@ -333,7 +305,7 @@
                                                         <label class="sr-only" for="portee-{{ md5($cle) }}">Portée</label>
                                                         <select id="portee-{{ md5($cle) }}"
                                                                 data-portee-de="{{ $cle }}"
-                                                                class="portee mt-1 block w-full rounded border-slate-200 text-[10px] {{ $coche ? '' : 'invisible' }}">
+                                                                class="portee mt-1 block w-full rounded border-[#E4E4E7] text-[10px] {{ $coche ? '' : 'invisible' }}">
                                                             @foreach($portees as $portee)
                                                                 <option value="{{ $portee['valeur'] }}" @selected(($ecartConsole['scope'] ?? 'etablissement') === $portee['valeur'])>{{ $portee['libelle'] }}</option>
                                                             @endforeach
@@ -360,26 +332,26 @@
                 </div>
 
                 {{-- Aperçu : qui gagne ou perd quoi, calculé par l'établissement. --}}
-                <div id="panneau-apercu" class="mb-3 hidden rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700" aria-live="polite"></div>
+                <div id="panneau-apercu" class="mb-3 hidden rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-xs text-slate-700" aria-live="polite"></div>
 
-                <div class="sticky bottom-0 z-40 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg">
+                <div class="sticky bottom-0 z-40 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 shadow-lg">
                     <div class="min-w-[16rem] flex-1">
                         <label for="motif" class="sr-only">Motif</label>
                         <input type="text" id="motif" name="motif" maxlength="255" value="{{ old('motif') }}"
                                placeholder="Motif de la modification — consigné dans l'historique et sur chaque droit modifié"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
-                        <p class="mt-1 text-[11px] text-slate-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
+                        <p class="mt-1 text-[11px] text-[#52525B]">
                             <span id="compteur">0</span> case(s) modifiée(s).
                             <span id="exigence" class="hidden font-medium text-amber-700"></span>
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                         <button type="button" id="voir-apercu" disabled
-                                class="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+                                class="rounded-lg border border-[#D4D4D8] px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-50">
                             Voir l'aperçu
                         </button>
                         <button type="submit" id="appliquer" disabled
-                                class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+                                class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#121316] disabled:cursor-not-allowed disabled:bg-slate-300">
                             Appliquer à l'établissement
                         </button>
                     </div>
@@ -391,16 +363,16 @@
 
         {{-- ==================== COMPTES ADMINISTRATEURS ==================== --}}
         <section data-panneau="administrateurs" class="{{ $onglet === 'administrateurs' ? '' : 'hidden' }} space-y-4">
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 L'administrateur est le service informatique de l'hôtel : il crée et tient tous les autres comptes,
                 managers compris, attribue les rôles et règle la configuration. Il consulte tous les services sans y
                 saisir d'opération. Ses comptes ne se créent que d'ici : personne, dans l'établissement, n'accorde un
                 niveau égal au sien.
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
                 <table class="w-full text-left text-xs">
-                    <thead class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <thead class="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                         <tr>
                             <th class="px-4 py-3">Nom</th>
                             <th class="px-4 py-3">E-mail</th>
@@ -409,12 +381,12 @@
                             <th class="px-4 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#E4E4E7]">
                         @forelse($administrateurs as $admin)
                             <tr>
-                                <td class="px-4 py-3 font-semibold text-slate-800">{{ $admin['name'] }}</td>
-                                <td class="px-4 py-3 font-mono text-slate-600">{{ $admin['email'] }}</td>
-                                <td class="px-4 py-3 text-slate-500">{{ ($admin['derniere_connexion'] ?? null) ? \Illuminate\Support\Carbon::parse($admin['derniere_connexion'])->format('d/m/Y H:i') : 'Jamais' }}</td>
+                                <td class="px-4 py-3 font-semibold text-[#121316]">{{ $admin['name'] }}</td>
+                                <td class="px-4 py-3 font-mono text-[#52525B]">{{ $admin['email'] }}</td>
+                                <td class="px-4 py-3 text-[#52525B]">{{ ($admin['derniere_connexion'] ?? null) ? \Illuminate\Support\Carbon::parse($admin['derniere_connexion'])->format('d/m/Y H:i') : 'Jamais' }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold {{ $admin['actif'] ? 'border-green-200 bg-green-50 text-green-700' : 'border-red-200 bg-red-50 text-red-700' }}">
                                         {{ $admin['actif'] ? 'Actif' : 'Désactivé' }}
@@ -427,7 +399,7 @@
                                             @csrf
                                             <input type="hidden" name="action" value="reinitialiser">
                                             <input type="hidden" name="nom" value="{{ $admin['email'] }}">
-                                            <button type="submit" class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Réinitialiser le mot de passe</button>
+                                            <button type="submit" class="rounded-lg border border-[#D4D4D8] px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-[#FAFAFA]">Réinitialiser le mot de passe</button>
                                         </form>
                                         <form method="POST" action="{{ route($prefixe . 'establishments.admins.update', ['tenant' => $tenant, 'compte' => $admin['id']]) }}"
                                               @if($admin['actif']) onsubmit="return confirm('Désactiver {{ addslashes($admin['name']) }} ? Ce compte ne pourra plus se connecter.');" @endif>
@@ -443,7 +415,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-6 text-center text-xs text-slate-500">
+                                <td colspan="5" class="px-4 py-6 text-center text-xs text-[#52525B]">
                                     Aucun administrateur. D'ici sa création, le manager gère les comptes du personnel.
                                 </td>
                             </tr>
@@ -453,45 +425,45 @@
             </div>
 
             <form method="POST" action="{{ route($prefixe . 'establishments.admins.store', $tenant) }}"
-                  class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+                  class="grid grid-cols-1 gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 sm:grid-cols-2">
                 @csrf
-                <h3 class="text-sm font-bold text-slate-800 sm:col-span-2">Créer un compte administrateur</h3>
+                <h3 class="text-sm font-bold text-[#121316] sm:col-span-2">Créer un compte administrateur</h3>
                 <div>
-                    <label for="admin-nom" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Nom complet</label>
+                    <label for="admin-nom" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#71717A]">Nom complet</label>
                     <input type="text" id="admin-nom" name="name" required maxlength="255" value="{{ old('name') }}"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
                 </div>
                 <div>
-                    <label for="admin-email" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Adresse e-mail</label>
+                    <label for="admin-email" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#71717A]">Adresse e-mail</label>
                     <input type="email" id="admin-email" name="email" required maxlength="255" value="{{ old('email') }}"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
                 </div>
                 <div>
-                    <label for="admin-telephone" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Téléphone</label>
+                    <label for="admin-telephone" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#71717A]">Téléphone</label>
                     <input type="text" id="admin-telephone" name="phone" maxlength="30" value="{{ old('phone') }}"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
                 </div>
                 <div>
-                    <label for="admin-mdp" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Mot de passe <span class="normal-case font-medium">(vide : tiré au hasard)</span></label>
+                    <label for="admin-mdp" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#71717A]">Mot de passe <span class="normal-case font-medium">(vide : tiré au hasard)</span></label>
                     <input type="password" id="admin-mdp" name="password" minlength="8" maxlength="255" autocomplete="new-password"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
                 </div>
                 <div class="sm:col-span-2 flex justify-end">
-                    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">Créer l'administrateur</button>
+                    <button type="submit" class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-semibold text-white hover:bg-[#121316]">Créer l'administrateur</button>
                 </div>
             </form>
         </section>
 
         {{-- ==================== INTERVENTIONS ==================== --}}
         <section data-panneau="interventions" class="{{ $onglet === 'interventions' ? '' : 'hidden' }} space-y-4">
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 L'administrateur de l'établissement n'écrit dans l'exploitation — encaisser, valider, comptabiliser —
                 que pendant une intervention déclarée : motif, durée, services. L'établissement en transmet ici la
                 trace ; quand la console était injoignable, elle arrive après coup et reste marquée <strong>tardive</strong>.
             </div>
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
                 <table class="w-full text-left text-xs">
-                    <thead class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <thead class="border-b border-[#E4E4E7] bg-[#FAFAFA] text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                         <tr>
                             <th class="px-4 py-3">N°</th>
                             <th class="px-4 py-3">Administrateur</th>
@@ -501,29 +473,29 @@
                             <th class="px-4 py-3">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#E4E4E7]">
                         @forelse($interventions as $i)
                             <tr>
-                                <td class="px-4 py-3 font-mono text-slate-500">#{{ $i->reference }}</td>
-                                <td class="px-4 py-3 font-semibold text-slate-800">{{ $i->administrateur ?? '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ implode(', ', $i->perimetres ?? []) }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $i->motif }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-slate-500">
+                                <td class="px-4 py-3 font-mono text-[#52525B]">#{{ $i->reference }}</td>
+                                <td class="px-4 py-3 font-semibold text-[#121316]">{{ $i->administrateur ?? '—' }}</td>
+                                <td class="px-4 py-3 text-[#52525B]">{{ implode(', ', $i->perimetres ?? []) }}</td>
+                                <td class="px-4 py-3 text-[#52525B]">{{ $i->motif }}</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-[#52525B]">
                                     {{ $i->debut->format('d/m/Y H:i') }} →
                                     @if($i->enCours())
                                         <span class="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">en cours, jusqu'à {{ $i->fin_prevue->format('H:i') }}</span>
                                     @else
                                         {{ $i->fin_reelle?->format('H:i') ?? $i->fin_prevue->format('H:i') }}
-                                        <span class="text-slate-400">({{ $i->cloture === 'expiree' ? 'durée écoulée' : 'terminée' }})</span>
+                                        <span class="text-[#71717A]">({{ $i->cloture === 'expiree' ? 'durée écoulée' : 'terminée' }})</span>
                                     @endif
                                     @if($i->tardive)
                                         <span class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Tardive</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-slate-600">{{ $i->actions }}</td>
+                                <td class="px-4 py-3 text-[#52525B]">{{ $i->actions }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Aucune intervention transmise.</td></tr>
+                            <tr><td colspan="6" class="px-4 py-6 text-center text-[#52525B]">Aucune intervention transmise.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -532,71 +504,71 @@
 
         {{-- ==================== EXCEPTIONS ==================== --}}
         <section data-panneau="exceptions" class="{{ $onglet === 'exceptions' ? '' : 'hidden' }} space-y-4">
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 Écarts que l'établissement porte en dehors de la couche de la console. Ils se règlent dans l'application,
                 par son administrateur : la console les montre, elle n'y touche pas.
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Exceptions nominatives en vigueur</h3>
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Exceptions nominatives en vigueur</h3>
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <thead class="bg-[#FAFAFA] text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                         <tr><th class="px-4 py-2">Personne</th><th class="px-4 py-2">Droit</th><th class="px-4 py-2">Effet</th><th class="px-4 py-2">Posée par</th><th class="px-4 py-2">Motif</th><th class="px-4 py-2">Jusqu'au</th></tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#E4E4E7]">
                         @forelse($nominatives as $e)
                             <tr>
-                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $nomDuCompte($e['subject_id']) }}</td>
-                                <td class="px-4 py-2 font-mono text-slate-600">{{ $e['permission'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-[#121316]">{{ $nomDuCompte($e['subject_id']) }}</td>
+                                <td class="px-4 py-2 font-mono text-[#52525B]">{{ $e['permission'] }}</td>
                                 <td class="px-4 py-2">{{ $e['effect'] === 'deny' ? 'Refus' : 'Autorisation' }}</td>
                                 <td class="px-4 py-2">{{ ($e['origin'] ?? 'erp') === 'erp' ? 'Console' : 'Hôtel' }}</td>
-                                <td class="px-4 py-2 text-slate-500">{{ $e['reason'] ?? '—' }}</td>
-                                <td class="px-4 py-2 text-slate-500">{{ !empty($e['expires_at']) ? \Illuminate\Support\Carbon::parse($e['expires_at'])->format('d/m/Y') : 'Sans échéance' }}</td>
+                                <td class="px-4 py-2 text-[#52525B]">{{ $e['reason'] ?? '—' }}</td>
+                                <td class="px-4 py-2 text-[#52525B]">{{ !empty($e['expires_at']) ? \Illuminate\Support\Carbon::parse($e['expires_at'])->format('d/m/Y') : 'Sans échéance' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-4 py-4 text-center text-slate-500">Aucune.</td></tr>
+                            <tr><td colspan="6" class="px-4 py-4 text-center text-[#52525B]">Aucune.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Restrictions de service</h3>
-                <p class="px-4 pt-2 text-[11px] text-slate-500">Posées autrefois depuis la console sur des personnes : elles l'emportent sur leurs rôles.</p>
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Restrictions de service</h3>
+                <p class="px-4 pt-2 text-[11px] text-[#52525B]">Posées autrefois depuis la console sur des personnes : elles l'emportent sur leurs rôles.</p>
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <thead class="bg-[#FAFAFA] text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                         <tr><th class="px-4 py-2">Personne</th><th class="px-4 py-2">Service</th><th class="px-4 py-2">Niveau</th></tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#E4E4E7]">
                         @forelse($restrictions as $r)
                             <tr>
-                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $nomDuCompte($r['user_id']) }}</td>
-                                <td class="px-4 py-2 font-mono text-slate-600">{{ $r['service'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-[#121316]">{{ $nomDuCompte($r['user_id']) }}</td>
+                                <td class="px-4 py-2 font-mono text-[#52525B]">{{ $r['service'] }}</td>
                                 <td class="px-4 py-2">{{ $r['niveau'] === 'none' ? 'Exclu' : 'Lecture seule' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="3" class="px-4 py-4 text-center text-slate-500">Aucune.</td></tr>
+                            <tr><td colspan="3" class="px-4 py-4 text-center text-[#52525B]">Aucune.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Écarts de rôle posés par l'hôtel</h3>
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Écarts de rôle posés par l'hôtel</h3>
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <thead class="bg-[#FAFAFA] text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
                         <tr><th class="px-4 py-2">Rôle</th><th class="px-4 py-2">Droit</th><th class="px-4 py-2">Effet</th><th class="px-4 py-2">Motif</th></tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#E4E4E7]">
                         @forelse($hotel as $e)
                             <tr>
-                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $roles[$e['subject_id']]['name'] ?? $e['subject_id'] }}</td>
-                                <td class="px-4 py-2 font-mono text-slate-600">{{ $e['permission'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-[#121316]">{{ $roles[$e['subject_id']]['name'] ?? $e['subject_id'] }}</td>
+                                <td class="px-4 py-2 font-mono text-[#52525B]">{{ $e['permission'] }}</td>
                                 <td class="px-4 py-2">{{ $e['effect'] === 'deny' ? 'Refus' : 'Autorisation' }}</td>
-                                <td class="px-4 py-2 text-slate-500">{{ $e['reason'] ?? '—' }}</td>
+                                <td class="px-4 py-2 text-[#52525B]">{{ $e['reason'] ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-4 py-4 text-center text-slate-500">Aucun.</td></tr>
+                            <tr><td colspan="4" class="px-4 py-4 text-center text-[#52525B]">Aucun.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -605,63 +577,63 @@
 
         {{-- ==================== ALERTES ==================== --}}
         <section data-panneau="alertes" class="{{ $onglet === 'alertes' ? '' : 'hidden' }} space-y-4">
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Revue des comptes</h3>
-                <ul class="divide-y divide-slate-100">
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Revue des comptes</h3>
+                <ul class="divide-y divide-[#E4E4E7]">
                     @forelse($constats as $c)
                         <li class="px-4 py-3 text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="rounded-full px-2 py-0.5 text-[10px] font-bold
-                                    {{ $c['gravite'] === 'à corriger' ? 'bg-red-100 text-red-700' : ($c['gravite'] === 'à confirmer' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600') }}">
+                                    {{ $c['gravite'] === 'à corriger' ? 'bg-red-100 text-red-700' : ($c['gravite'] === 'à confirmer' ? 'bg-amber-100 text-amber-800' : 'bg-[#F3F4F6] text-[#52525B]') }}">
                                     {{ $c['gravite'] }}
                                 </span>
-                                <span class="font-semibold text-slate-800">{{ $c['constat'] }}</span>
+                                <span class="font-semibold text-[#121316]">{{ $c['constat'] }}</span>
                             </div>
-                            <p class="mt-1 text-slate-600">{{ $c['decision'] }}</p>
+                            <p class="mt-1 text-[#52525B]">{{ $c['decision'] }}</p>
                             @if(!empty($c['comptes']))
-                                <p class="mt-1 font-mono text-[11px] text-slate-500">{{ implode(' · ', $c['comptes']) }}</p>
+                                <p class="mt-1 font-mono text-[11px] text-[#52525B]">{{ implode(' · ', $c['comptes']) }}</p>
                             @endif
                         </li>
                     @empty
-                        <li class="px-4 py-4 text-center text-xs text-slate-500">Rien à signaler.</li>
+                        <li class="px-4 py-4 text-center text-xs text-[#52525B]">Rien à signaler.</li>
                     @endforelse
                 </ul>
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Dérogations en vigueur dans la couche de la console</h3>
-                <ul class="divide-y divide-slate-100">
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Dérogations en vigueur dans la couche de la console</h3>
+                <ul class="divide-y divide-[#E4E4E7]">
                     @forelse($derogations as $cle => $e)
                         @php [$slug, $droit] = explode('|', $cle, 2); @endphp
                         <li class="px-4 py-3 text-xs">
-                            <span class="font-semibold text-slate-800">{{ $roles[$slug]['name'] ?? $slug }}</span>
+                            <span class="font-semibold text-[#121316]">{{ $roles[$slug]['name'] ?? $slug }}</span>
                             reçoit <span class="font-mono">{{ $droit }}</span>
                             @foreach(($matrice['cumuls'] ?? [])[$cle] ?? [] as $i)
-                                <span class="block text-slate-600">— {{ ($matrice['regles_de_cumul'] ?? [])[$i]['motif'] ?? '' }}</span>
+                                <span class="block text-[#52525B]">— {{ ($matrice['regles_de_cumul'] ?? [])[$i]['motif'] ?? '' }}</span>
                             @endforeach
                             @if(!empty($e['reason']))
-                                <span class="block text-[11px] text-slate-500">Motif : {{ $e['reason'] }}</span>
+                                <span class="block text-[11px] text-[#52525B]">Motif : {{ $e['reason'] }}</span>
                             @endif
                         </li>
                     @empty
-                        <li class="px-4 py-4 text-center text-xs text-slate-500">Aucune.</li>
+                        <li class="px-4 py-4 text-center text-xs text-[#52525B]">Aucune.</li>
                     @endforelse
                 </ul>
             </div>
 
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <h3 class="border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-800">Exceptions arrivées à échéance</h3>
-                <ul class="divide-y divide-slate-100">
+            <div class="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+                <h3 class="border-b border-[#E4E4E7] px-4 py-3 text-sm font-bold text-[#121316]">Exceptions arrivées à échéance</h3>
+                <ul class="divide-y divide-[#E4E4E7]">
                     @forelse($echues as $e)
                         <li class="px-4 py-3 text-xs">
-                            <span class="font-semibold text-slate-800">{{ $nomDuCompte($e['subject_id']) }}</span>
+                            <span class="font-semibold text-[#121316]">{{ $nomDuCompte($e['subject_id']) }}</span>
                             — <span class="font-mono">{{ $e['permission'] }}</span>
                             ({{ $e['effect'] === 'deny' ? 'refus' : 'autorisation' }}),
                             échue le {{ \Illuminate\Support\Carbon::parse($e['expires_at'])->format('d/m/Y') }}.
                             Elle ne s'applique plus : la renouveler ou la retirer dans l'application.
                         </li>
                     @empty
-                        <li class="px-4 py-4 text-center text-xs text-slate-500">Aucune.</li>
+                        <li class="px-4 py-4 text-center text-xs text-[#52525B]">Aucune.</li>
                     @endforelse
                 </ul>
             </div>
@@ -669,7 +641,7 @@
 
         {{-- ==================== HISTORIQUE ==================== --}}
         <section data-panneau="historique" class="{{ $onglet === 'historique' ? '' : 'hidden' }} space-y-3">
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 Chaque enregistrement laisse ici l'état complet de la couche de la console. Revenir à une version la
                 renvoie telle quelle, et l'inscrit comme une nouvelle version : l'histoire ne se réécrit pas.
             </div>
@@ -688,23 +660,23 @@
                         ARRAY_FILTER_USE_BOTH
                     );
                 @endphp
-                <details class="rounded-xl border border-slate-200 bg-white">
+                <details class="rounded-xl border border-[#E4E4E7] bg-white">
                     <summary class="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-xs">
-                        <span class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">v{{ $version->numero }}</span>
-                        <span class="font-semibold text-slate-800">
+                        <span class="rounded bg-[#121316] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">v{{ $version->numero }}</span>
+                        <span class="font-semibold text-[#121316]">
                             {{ match ($version->nature) { 'etat_initial' => 'État initial', 'retour' => 'Retour', default => 'Modification' } }}
                         </span>
-                        <span class="text-slate-500">{{ $version->created_at?->format('d/m/Y H:i') }} · {{ $version->auteur ?? 'Console' }}</span>
-                        <span class="text-slate-500">· {{ count($version->ecarts ?? []) }} écart(s)</span>
+                        <span class="text-[#52525B]">{{ $version->created_at?->format('d/m/Y H:i') }} · {{ $version->auteur ?? 'Console' }}</span>
+                        <span class="text-[#52525B]">· {{ count($version->ecarts ?? []) }} écart(s)</span>
                         @if($precedente)
-                            <span class="text-slate-500">· +{{ count($ajoutes) }} −{{ count($retires) }} ~{{ count($modifies) }}</span>
+                            <span class="text-[#52525B]">· +{{ count($ajoutes) }} −{{ count($retires) }} ~{{ count($modifies) }}</span>
                         @endif
                         @if($version->derogation)
                             <span class="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Dérogation</span>
                         @endif
-                        <span class="w-full text-slate-600">{{ $version->motif }}</span>
+                        <span class="w-full text-[#52525B]">{{ $version->motif }}</span>
                     </summary>
-                    <div class="space-y-3 border-t border-slate-100 px-4 py-3 text-xs">
+                    <div class="space-y-3 border-t border-[#E4E4E7] px-4 py-3 text-xs">
                         @if($precedente)
                             <ul class="space-y-0.5 font-mono text-[11px]">
                                 @foreach($ajoutes as $cle => $e)
@@ -717,7 +689,7 @@
                                     <li class="text-amber-700">~ {{ $cle }} → {{ $e['effect'] }}{{ !empty($e['scope']) ? ' (' . $e['scope'] . ')' : '' }}</li>
                                 @endforeach
                                 @if($ajoutes === [] && $retires === [] && $modifies === [])
-                                    <li class="font-sans text-slate-500">Mêmes écarts que la version précédente.</li>
+                                    <li class="font-sans text-[#52525B]">Mêmes écarts que la version précédente.</li>
                                 @endif
                             </ul>
                         @endif
@@ -729,24 +701,24 @@
                                 <label for="motif-retour-{{ $version->id }}" class="sr-only">Motif du retour</label>
                                 <input type="text" id="motif-retour-{{ $version->id }}" name="motif" required maxlength="255"
                                        placeholder="Pourquoi revenir à cette version ?"
-                                       class="min-w-[16rem] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs outline-none focus:border-slate-500">
+                                       class="min-w-[16rem] flex-1 rounded-lg border border-[#D4D4D8] px-3 py-1.5 text-xs outline-none focus:border-slate-500">
                                 @if($version->derogation)
                                     <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-red-800">
                                         <input type="checkbox" name="derogation" value="1" required class="rounded border-red-300">
                                         Je reconduis ses dérogations
                                     </label>
                                 @endif
-                                <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                                <button type="submit" class="rounded-lg border border-[#D4D4D8] px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-[#FAFAFA]">
                                     Revenir à cette version
                                 </button>
                             </form>
                         @else
-                            <p class="text-[11px] text-slate-500">Version en vigueur.</p>
+                            <p class="text-[11px] text-[#52525B]">Version en vigueur.</p>
                         @endif
                     </div>
                 </details>
             @empty
-                <p class="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
+                <p class="rounded-xl border border-[#E4E4E7] bg-white px-4 py-6 text-center text-xs text-[#52525B]">
                     Aucun enregistrement depuis la console pour l'instant. Le premier conservera aussi l'état trouvé dans l'établissement.
                 </p>
             @endforelse
@@ -768,15 +740,15 @@
                     document.querySelectorAll('.onglet').forEach((b) => {
                         const actif = b === bouton;
                         b.setAttribute('aria-selected', actif ? 'true' : 'false');
-                        b.classList.toggle('bg-slate-900', actif);
+                        b.classList.toggle('bg-[#121316]', actif);
                         b.classList.toggle('text-white', actif);
-                        b.classList.toggle('text-slate-600', !actif);
-                        b.classList.toggle('hover:bg-slate-100', !actif);
+                        b.classList.toggle('text-[#52525B]', !actif);
+                        b.classList.toggle('hover:bg-[#F3F4F6]', !actif);
                         const pastille = b.querySelector('span');
                         if (pastille) {
                             pastille.classList.toggle('bg-white/20', actif);
-                            pastille.classList.toggle('bg-slate-100', !actif);
-                            pastille.classList.toggle('text-slate-500', !actif);
+                            pastille.classList.toggle('bg-[#F3F4F6]', !actif);
+                            pastille.classList.toggle('text-[#52525B]', !actif);
                         }
                     });
                     const url = new URL(window.location.href);
@@ -961,7 +933,7 @@
                     } else {
                         const personnes = corps.apercu.personnes || [];
                         const titre = document.createElement('p');
-                        titre.className = 'font-semibold text-slate-800';
+                        titre.className = 'font-semibold text-[#121316]';
                         titre.textContent = personnes.length === 0
                             ? 'Aucune personne ne change de droits avec ce lot.'
                             : `${personnes.length} personne(s) touchée(s) :`;
@@ -969,7 +941,7 @@
 
                         personnes.forEach((p) => {
                             const bloc = document.createElement('div');
-                            bloc.className = 'mt-2 border-t border-slate-100 pt-2';
+                            bloc.className = 'mt-2 border-t border-[#E4E4E7] pt-2';
                             const nom = document.createElement('p');
                             nom.className = 'font-semibold text-slate-700';
                             nom.textContent = `${p.name} — ${p.roles.map((r) => donnees.noms[r] || r).join(', ')}`;
@@ -1061,5 +1033,5 @@
             recalculer();
         })();
     </script>
-</body>
-</html>
+
+</x-erp-shell>
