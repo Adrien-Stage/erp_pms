@@ -1,6 +1,6 @@
 @php
     $tabMenus = [
-        'finance' => ['label' => 'Vue financière', 'icon' => 'chart'],
+        'finance' => ['label' => 'Situation & Audit', 'icon' => 'chart'],
         'info'    => ['label' => 'Informations', 'icon' => 'building'],
         'users'   => ['label' => 'Utilisateurs', 'icon' => 'users'],
     ];
@@ -11,6 +11,7 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <x-favicon />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $tenant->name }} — Espace business</title>
@@ -75,14 +76,7 @@
         <nav class="mx-auto px-5 lg:px-8 flex items-center gap-1">
             @foreach($tabMenus as $key => $menu)
                 <a href="{{ route('business.establishments.show', ['tenant' => $tenant, 'section' => $key]) }}"
-                   class="inline-flex items-center gap-2 px-4 py-3.5 text-xs font-bold border-b-2 -mb-px transition {{ $section === $key ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800 hover:border-slate-300' }}">
-                    @if($menu['icon'] === 'building')
-                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.053.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" /></svg>
-                    @elseif($menu['icon'] === 'users')
-                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
-                    @else
-                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
-                    @endif
+                   class="inline-flex items-center gap-2 px-4 py-3 text-xs font-bold border-b-2 -mb-px transition {{ $section === $key ? 'text-indigo-700 border-indigo-600' : 'text-slate-500 border-transparent hover:text-slate-800 hover:border-slate-300' }}">
                     {{ $menu['label'] }}
                 </a>
             @endforeach
@@ -90,148 +84,127 @@
     </div>
 
     <div class="min-h-[calc(100vh-6.5rem)]">
-        <!-- Contenu -->
-        <main class="mx-auto px-5 lg:px-8 py-8">
+        <main class="mx-auto px-5 lg:px-8 py-6">
             @if(session('success'))
-                <div class="mb-6 rounded-lg bg-green-50 border border-green-200 p-4 text-xs font-bold text-green-800 shadow-sm flex items-center gap-2">
-                    <svg class="h-4 w-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    {{ session('success') }}
-                </div>
+                <div class="mb-5 rounded-lg bg-green-50 border border-green-200 p-3 text-xs font-bold text-green-800">{{ session('success') }}</div>
             @endif
             @if(session('error'))
-                <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-xs font-bold text-red-800 shadow-sm">{{ session('error') }}</div>
+                <div class="mb-5 rounded-lg bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-800">{{ session('error') }}</div>
             @endif
 
-            {{-- ==================== INFORMATIONS ==================== --}}
             @if($section === 'info')
-                <div class="mb-6">
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Informations</h2>
-                    <p class="text-xs text-slate-500 mt-1">Fiche d'identité de votre établissement {{ $tenant->name }}.</p>
+                <div class="mb-4"><h2 class="text-lg font-extrabold text-slate-800">Fiche d'identité · {{ $tenant->name }}</h2></div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
+                    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Nom</dt><dd class="mt-1 font-semibold">{{ $tenant->name }}</dd></div>
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Pays / Ville</dt><dd class="mt-1 font-semibold">{{ $tenant->settings['country'] ?? 'N/A' }}{{ !empty($tenant->settings['city']) ? ', ' . $tenant->settings['city'] : '' }}</dd></div>
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Devise</dt><dd class="mt-1 font-semibold">{{ $tenant->currency }}</dd></div>
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Adresse</dt><dd class="mt-1 font-semibold">{{ $tenant->address ?? 'N/A' }}</dd></div>
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Téléphone</dt><dd class="mt-1 font-semibold">{{ $tenant->phone ?? 'N/A' }}</dd></div>
+                        <div><dt class="text-[10px] font-bold text-slate-400 uppercase">Email</dt><dd class="mt-1 font-semibold">{{ $tenant->email ?? 'N/A' }}</dd></div>
+                    </dl>
                 </div>
 
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Informations générales</h3></div>
-                    <div class="p-6">
-                        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nom</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->name }}</dd></div>
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pays / Ville</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->settings['country'] ?? 'N/A' }}{{ !empty($tenant->settings['city']) ? ', ' . $tenant->settings['city'] : '' }}</dd></div>
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Adresse</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->address ?? 'N/A' }}</dd></div>
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Devise</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->currency }}</dd></div>
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Téléphone</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->phone ?? 'N/A' }}</dd></div>
-                            <div><dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email</dt><dd class="mt-1 font-semibold text-slate-800">{{ $tenant->email ?? 'N/A' }}</dd></div>
-                        </dl>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mt-6">
-                    <div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Modules & accès</h3></div>
-                    <div class="p-6 space-y-4">
-                        <div>
-                            <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Modules actifs</dt>
-                            <div class="flex flex-wrap gap-1.5">
-                                @forelse($tenant->modules ?? [] as $m)
-                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{{ ucfirst($m) }}</span>
-                                @empty
-                                    <span class="text-xs text-slate-400 italic">Aucun module optionnel activé.</span>
-                                @endforelse
-                            </div>
-                        </div>
-                        @if($tenant->docker_status === 'running' && $tenant->app_port)
-                        <div>
-                            <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Lien d'accès à l'application</dt>
-                            <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="text-sm font-mono text-indigo-600 hover:text-indigo-800 hover:underline">{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}</a>
-                        </div>
-                        @endif
-                        @if($tenant->hasGrc())
-                        <div>
-                            <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Portail Contrôle de Gestion & GRC</dt>
-                            <a href="{{ $tenant->grcUrl() }}" target="_blank" class="text-sm font-mono text-teal-600 hover:text-teal-800 hover:underline inline-flex items-center gap-1.5">
-                                <span>{{ $tenant->grcUrl() }}</span>
-                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
-                            </a>
-                        </div>
-                        @endif
-                    </div>
-                </div>
-
-            {{-- ==================== UTILISATEURS ==================== --}}
-            @elseif($section === 'users')
-                <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Utilisateurs</h2>
-                        <p class="text-xs text-slate-500 mt-1">{{ $tenantUsers->count() }} utilisateur(s) dans {{ $tenant->name }}.</p>
-                    </div>
-                    <a href="{{ route('business.establishments.permissions', ['tenant' => $tenant, 'onglet' => 'administrateurs']) }}"
-                       class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition">
-                        Comptes administrateurs
-                    </a>
-                </div>
-
-                {{-- Le propriétaire désigne l'administrateur — le service
-                     informatique de l'hôtel —, qui crée tous les autres comptes,
-                     managers compris, dans l'application. --}}
-                <div class="mb-5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs leading-relaxed text-indigo-900">
-                    Les comptes du personnel se créent dans l'application de l'établissement, par son administrateur.
-                    Vous créez les comptes administrateurs depuis <strong>Droits &amp; rôles</strong>.
-                </div>
-
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    @if($tenantUsers->isEmpty())
-                        <div class="p-10 text-center text-sm text-slate-400">Aucun utilisateur — ou établissement momentanément injoignable.</div>
-                    @else
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-xs">
-                                <thead>
-                                    <tr class="text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                                        <th class="px-6 py-3">Nom</th><th class="px-3 py-3">Email</th><th class="px-3 py-3">Téléphone</th><th class="px-3 py-3">Rôle</th><th class="px-6 py-3 text-center">Statut</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-50">
-                                    @foreach($tenantUsers as $u)
-                                        <tr class="hover:bg-slate-50/60 transition">
-                                            <td class="px-6 py-3 font-bold text-slate-800">{{ $u->name }}</td>
-                                            <td class="px-3 py-3 text-slate-600">{{ $u->email }}</td>
-                                            <td class="px-3 py-3 text-slate-500">{{ $u->phone ?? '—' }}</td>
-                                            <td class="px-3 py-3">
-                                                {{-- Les affectations font foi ; la colonne héritée ne compte
-                                                     que pour un compte qui n'en a pas. --}}
-                                                <div class="flex flex-wrap gap-1">
-                                                    @forelse($u->roles ?? [] as $r)
-                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{{ $r['name'] }}</span>
-                                                    @empty
-                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{{ $u->role }}</span>
-                                                    @endforelse
-                                                </div>
-                                            </td>
-                                            <td class="px-6 py-3 text-center">
-                                                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold {{ $u->is_active ? 'text-emerald-600' : 'text-red-500' }}">
-                                                    <span class="h-1.5 w-1.5 rounded-full {{ $u->is_active ? 'bg-emerald-500' : 'bg-red-500' }}"></span>
-                                                    {{ $u->is_active ? 'Actif' : 'Inactif' }}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                        <dt class="text-[10px] font-bold text-slate-400 uppercase mb-2">Modules actifs</dt>
+                        <div class="flex flex-wrap gap-1.5">
+                            @forelse($tenant->modules ?? [] as $m)
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">{{ ucfirst($m) }}</span>
+                            @empty
+                                <span class="text-xs text-slate-400">Aucun module optionnel.</span>
+                            @endforelse
                         </div>
+                    </div>
+                    @if($tenant->docker_status === 'running' && $tenant->app_port)
+                    <div>
+                        <dt class="text-[10px] font-bold text-slate-400 uppercase mb-1">Application</dt>
+                        <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="text-xs font-mono text-indigo-600 hover:underline">{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}</a>
+                    </div>
+                    @endif
+                    @if($tenant->hasGrc())
+                    <div>
+                        <dt class="text-[10px] font-bold text-slate-400 uppercase mb-1">Portail GRC</dt>
+                        <a href="{{ $tenant->grcUrl() }}" target="_blank" class="text-xs font-mono text-teal-600 hover:underline">{{ $tenant->grcUrl() }}</a>
+                    </div>
                     @endif
                 </div>
 
-            {{-- ==================== VUE FINANCIÈRE ==================== --}}
+            @elseif($section === 'users')
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 class="text-lg font-extrabold text-slate-800">Personnel ({{ $tenantUsers->count() }})</h2>
+                    <a href="{{ route('business.establishments.permissions', $tenant) }}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Matrice des droits</a>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                            <tr><th class="px-5 py-2.5 text-left">Nom</th><th class="px-4 py-2.5 text-left">Email</th><th class="px-4 py-2.5 text-left">Rôles</th><th class="px-5 py-2.5 text-center">Statut</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($tenantUsers as $u)
+                                @php $u = (object) $u; $roles = collect($u->roles ?? [])->map(fn ($r) => (array) $r)->all(); @endphp
+                                <tr>
+                                    <td class="px-5 py-2.5 font-bold">{{ $u->name }}</td>
+                                    <td class="px-4 py-2.5 text-slate-600">{{ $u->email }}</td>
+                                    <td class="px-4 py-2.5">
+                                        @forelse($roles as $r)
+                                            <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold">{{ $r['name'] }}</span>
+                                        @empty
+                                            <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold">{{ $u->role }}</span>
+                                        @endforelse
+                                    </td>
+                                    <td class="px-5 py-2.5 text-center font-bold {{ $u->is_active ? 'text-emerald-600' : 'text-red-500' }}">{{ $u->is_active ? 'Actif' : 'Inactif' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="px-5 py-8 text-center text-slate-400">Aucun utilisateur.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
             @elseif($section === 'finance')
                 <div x-data="{
-                        period: 'month', loading: true, data: null,
+                        period: 'month',
+                        customFrom: '{{ now()->startOfMonth()->toDateString() }}',
+                        customTo: '{{ now()->toDateString() }}',
+                        subtab: 'overview',
+                        loading: true,
+                        data: null,
+                        notes: [],
                         periods: { today:'Aujourd\'hui', week:'Semaine', month:'Mois', year:'Année' },
-                        fmt(c) { return new Intl.NumberFormat('fr-FR').format(Math.round((c||0)/100)); },
+                        fmt(c) {
+                            const v = (c || 0) / 100;
+                            const dec = Math.abs((c || 0) % 100) > 0 ? 2 : 0;
+                            return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: 2 }).format(v);
+                        },
                         async load() {
                             this.loading = true;
                             try {
                                 const url = new URL('{{ route('business.establishments.finance-data', $tenant) }}', window.location.origin);
                                 url.searchParams.set('period', this.period);
+                                if (this.period === 'custom') {
+                                    url.searchParams.set('from', this.customFrom);
+                                    url.searchParams.set('to', this.customTo);
+                                }
                                 const r = await fetch(url, { headers: { 'Accept':'application/json' } });
                                 this.data = await r.json();
                             } catch(e) { this.data = null; }
                             this.loading = false;
+                            await this.loadNotes();
+                        },
+                        async loadNotes() {
+                            try {
+                                const r = await fetch('{{ route('business.interpellations.index', ['tenant_id' => $tenant->id]) }}', { headers: { 'Accept':'application/json' } });
+                                const j = await r.json();
+                                this.notes = j.items || [];
+                            } catch(e) { this.notes = []; }
+                        },
+                        interpellate(payload) {
+                            window.openInterpellationModal({
+                                tenant_id: {{ $tenant->id }},
+                                period_label: this.data?.summary?.range_label || this.period,
+                                ...payload,
+                            });
                         },
                         line(vals, w, h) {
                             if (!vals || !vals.length) return '';
@@ -245,112 +218,238 @@
                         get totals() {
                             if (!this.data || !this.data.series) return [];
                             const s = this.data.series, n = (s.labels||[]).length, out = [];
-                            for (let i=0;i<n;i++) out.push((s.hotel[i]||0)+(s.restaurant[i]||0)+(s.shop[i]||0));
+                            for (let i=0;i<n;i++) out.push((s.hotel[i]||0)+(s.restaurant[i]||0)+(s.shop[i]||0)+(s.banquet?.[i]||0));
                             return out;
                         }
-                     }" x-init="load()">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                        <div>
-                            <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Vue financière</h2>
-                            <p class="text-xs text-slate-500 mt-1">Revenus et performance de {{ $tenant->name }}.</p>
+                     }"
+                     @interpellation-created.window="loadNotes(); subtab = 'notes'"
+                     x-init="load()">
+
+                    {{-- En-tête compact + filtres --}}
+                    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-5">
+                        <div class="flex items-center gap-3">
+                            <h2 class="text-lg font-extrabold text-slate-800">{{ $tenant->name }} — Situation exacte</h2>
+                            <button type="button" @click="interpellate({ title: '', category: 'general' })"
+                                    class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">
+                                + Interpeller le directeur
+                            </button>
                         </div>
-                        <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-                            <template x-for="(label,key) in periods" :key="key">
-                                <button type="button" @click="period=key; load()" class="px-3 py-1.5 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
-                            </template>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                                <template x-for="(label,key) in periods" :key="key">
+                                    <button type="button" @click="period=key; load()" class="px-2.5 py-1 text-xs font-semibold rounded-md transition" :class="period===key ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-800'" x-text="label"></button>
+                                </template>
+                            </div>
+                            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs">
+                                <input type="date" x-model="customFrom" class="border-0 p-0 text-xs focus:ring-0">
+                                <span class="text-slate-400">→</span>
+                                <input type="date" x-model="customTo" class="border-0 p-0 text-xs focus:ring-0">
+                                <button type="button" @click="period='custom'; load()" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">OK</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div x-show="loading && !data" class="grid grid-cols-1 sm:grid-cols-4 gap-4"><template x-for="i in 4" :key="i"><div class="h-24 rounded-xl bg-slate-100 animate-pulse"></div></template></div>
+                    <div x-show="loading && !data" class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-5"><template x-for="i in 6" :key="i"><div class="h-20 rounded-xl bg-white animate-pulse"></div></template></div>
 
                     <template x-if="data && !data.reachable">
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center">
-                            <p class="text-sm font-bold text-amber-800">Données financières indisponibles</p>
-                            <p class="text-xs text-amber-700 mt-1">L'établissement est momentanément hors ligne ou n'expose pas encore ses données. Réessayez plus tard.</p>
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-xs font-bold text-amber-800">
+                            Établissement hors ligne ou injoignable.
                         </div>
                     </template>
 
                     <template x-if="data && data.reachable">
                         <div>
-                            {{-- KPI --}}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                                <div class="rounded-xl border border-slate-200 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 shadow-sm">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Revenu</p>
-                                    <p class="text-2xl font-extrabold mt-2 leading-none"><span x-text="fmt(data.summary.revenue.total)"></span> <span class="text-xs text-indigo-200" x-text="data.summary.currency"></span></p>
-                                    <div class="mt-2 text-[11px] text-indigo-100" x-show="data.summary.revenue_previous">
-                                        <template x-if="data.summary.revenue_previous.total > 0">
-                                            <span x-text="(((data.summary.revenue.total - data.summary.revenue_previous.total) / data.summary.revenue_previous.total * 100).toFixed(1)) + '% vs période préc.'"></span>
-                                        </template>
-                                    </div>
+                            {{-- 6 KPIs exacts --}}
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+                                <div class="rounded-xl bg-indigo-600 text-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-indigo-100">CA exact</p>
+                                    <p class="text-xl font-extrabold font-mono mt-1" x-text="fmt(data.summary.revenue.total)"></p>
+                                    <p class="text-[10px] text-indigo-200 mt-1" x-text="data.summary.currency"></p>
                                 </div>
-                                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Occupation</p>
-                                    <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none"><span x-text="data.summary.occupancy.rate"></span>%</p>
-                                    <p class="text-[11px] text-slate-400 mt-2"><span x-text="data.summary.occupancy.rooms_occupied"></span>/<span x-text="data.summary.occupancy.rooms_total"></span> chambres</p>
+                                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">Dépenses / Achats</p>
+                                    <p class="text-xl font-extrabold font-mono text-amber-600 mt-1" x-text="fmt(data.summary.expenses_total)"></p>
+                                    <p class="text-[10px] text-slate-400 mt-1">Net : <span class="font-bold text-slate-700" x-text="fmt(data.summary.net)"></span></p>
                                 </div>
-                                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Réservations</p>
-                                    <p class="text-2xl font-extrabold text-slate-800 mt-2 leading-none" x-text="data.summary.bookings.total"></p>
-                                    <p class="text-[11px] text-slate-400 mt-2">sur la période</p>
+                                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">
+                                        Trésorerie
+                                        <x-kpi-legend label="Trésorerie comptable" description="Somme des soldes des comptes de classe 5 (Banque, Caisse, Mobile Money)." />
+                                    </p>
+                                    <p class="text-xl font-extrabold font-mono text-emerald-700 mt-1" x-text="fmt(data.summary.treasury_total)"></p>
+                                    <p class="text-[10px] text-slate-400 mt-1">Soldes classe 5</p>
                                 </div>
-                                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Écart de caisse</p>
-                                    <p class="text-2xl font-extrabold mt-2 leading-none" :class="data.summary.cash.total_discrepancy < 0 ? 'text-red-600' : (data.summary.cash.total_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')"><span x-text="fmt(data.summary.cash.total_discrepancy)"></span></p>
-                                    <p class="text-[11px] text-slate-400 mt-2"><span x-text="data.summary.cash.sessions_with_gap"></span> caisse(s) avec écart</p>
+                                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">
+                                        TO / RevPAR
+                                        <x-kpi-legend label="TO, ADR & RevPAR" description="TO = % nuitées vendues. ADR = prix moyen chambre vendue. RevPAR = CA hébergement / chambres vendables." />
+                                    </p>
+                                    <p class="text-xl font-extrabold text-slate-800 mt-1"><span x-text="data.summary.occupancy.period_rate ?? data.summary.occupancy.rate"></span>%</p>
+                                    <p class="text-[10px] text-slate-500 mt-1">RevPAR : <span class="font-mono font-bold" x-text="fmt(data.summary.occupancy.revpar)"></span></p>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">Créances / Dettes</p>
+                                    <p class="text-sm font-extrabold font-mono text-red-600 mt-1" x-text="fmt(data.summary.receivables_due) + ' dû'"></p>
+                                    <p class="text-[11px] font-mono text-amber-700 mt-1" x-text="fmt(data.summary.payables_due) + ' fourn.'"></p>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white p-4">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">Écart caisse</p>
+                                    <p class="text-xl font-extrabold font-mono mt-1" :class="data.summary.cash.total_discrepancy < 0 ? 'text-red-600' : (data.summary.cash.total_discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(data.summary.cash.total_discrepancy)"></p>
+                                    <p class="text-[10px] text-slate-400 mt-1"><span x-text="data.summary.cash.sessions_with_gap"></span> caisse(s) en écart</p>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                                {{-- Graphe --}}
-                                <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                        <h3 class="text-sm font-bold text-slate-800">Évolution du chiffre d'affaires</h3>
-                                        <div class="flex items-center gap-3 text-[10px] text-slate-500">
-                                            <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Hôtel</span>
-                                            <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Resto</span>
-                                            <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Boutique</span>
-                                        </div>
-                                    </div>
-                                    <div class="p-5">
-                                        <template x-if="data.series && totals.some(v=>v>0)">
-                                            <div>
-                                                <svg viewBox="0 0 600 170" class="w-full h-40" preserveAspectRatio="none">
-                                                    <defs><linearGradient id="finGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.22"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>
-                                                    <path :d="area(totals,600,170)" fill="url(#finGrad)"></path>
-                                                    <path :d="line(totals,600,170)" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"></path>
-                                                </svg>
-                                                <div class="flex justify-between text-[9px] text-slate-400 mt-1.5">
-                                                    <span x-text="data.series.labels[0] ?? ''"></span>
-                                                    <span x-text="data.series.labels[data.series.labels.length-1] ?? ''"></span>
-                                                </div>
-                                            </div>
-                                        </template>
-                                        <template x-if="!data.series || !totals.some(v=>v>0)"><div class="h-40 flex items-center justify-center text-xs text-slate-400">Aucun revenu sur cette période.</div></template>
-                                    </div>
-                                </div>
+                            {{-- Sous-navigation drill-down --}}
+                            <div class="flex flex-wrap gap-1.5 mb-4">
+                                <button type="button" @click="subtab='overview'" class="px-3 py-1.5 rounded-lg text-xs font-bold" :class="subtab==='overview' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'">Synthèse & Graphe</button>
+                                <button type="button" @click="subtab='cash'" class="px-3 py-1.5 rounded-lg text-xs font-bold" :class="subtab==='cash' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'">Caisses & Dépenses</button>
+                                <button type="button" @click="subtab='debts'" class="px-3 py-1.5 rounded-lg text-xs font-bold" :class="subtab==='debts' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'">Créances & Dettes</button>
+                                <button type="button" @click="subtab='control'" class="px-3 py-1.5 rounded-lg text-xs font-bold" :class="subtab==='control' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'">Anomalies & AuditLog</button>
+                                <button type="button" @click="subtab='notes'" class="px-3 py-1.5 rounded-lg text-xs font-bold" :class="subtab==='notes' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'">Journal (<span x-text="notes.length"></span>)</button>
+                            </div>
 
-                                {{-- Alertes de l'établissement --}}
-                                <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                                    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
-                                        <h3 class="text-sm font-bold text-slate-800">Alertes</h3>
-                                        <span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full" :class="data.alerts.length>0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'" x-text="data.alerts.length"></span>
-                                    </div>
-                                    <div class="max-h-[320px] overflow-y-auto divide-y divide-slate-50">
-                                        <template x-for="(a,i) in data.alerts" :key="i">
-                                            <div class="px-5 py-3 flex items-start gap-2">
-                                                <span class="mt-0.5 h-2 w-2 rounded-full shrink-0" :class="a.severity==='high' ? 'bg-red-500' : 'bg-amber-500'"></span>
+                            {{-- Sous-onglet 1 : Synthèse & Graphe --}}
+                            <div x-show="subtab==='overview'" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                                <div class="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5">
+                                    <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Évolution CA</h3>
+                                    <template x-if="data.series && totals.some(v=>v>0)">
+                                        <div>
+                                            <svg viewBox="0 0 600 170" class="w-full h-40" preserveAspectRatio="none">
+                                                <defs><linearGradient id="finGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.22"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>
+                                                <path :d="area(totals,600,170)" fill="url(#finGrad)"></path>
+                                                <path :d="line(totals,600,170)" fill="none" stroke="#6366f1" stroke-width="2.5"></path>
+                                            </svg>
+                                            <div class="flex justify-between text-[10px] text-slate-400 mt-1"><span x-text="data.series.labels[0] ?? ''"></span><span x-text="data.series.labels[data.series.labels.length-1] ?? ''"></span></div>
+                                        </div>
+                                    </template>
+                                    <template x-if="!data.series || !totals.some(v=>v>0)"><div class="h-40 flex items-center justify-center text-xs text-slate-400">Aucun revenu.</div></template>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-2 text-xs">
+                                    <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Détail par pôle</h3>
+                                    <div class="flex justify-between"><span>Hébergement</span><span class="font-mono font-bold" x-text="fmt(data.summary.revenue.hotel)"></span></div>
+                                    <div class="flex justify-between"><span>Restaurant</span><span class="font-mono font-bold" x-text="fmt(data.summary.revenue.restaurant)"></span></div>
+                                    <div class="flex justify-between"><span>Boutique</span><span class="font-mono font-bold" x-text="fmt(data.summary.revenue.shop)"></span></div>
+                                    <div class="flex justify-between border-b pb-2"><span>Banquets</span><span class="font-mono font-bold" x-text="fmt(data.summary.revenue.banquet || 0)"></span></div>
+                                    <div class="flex justify-between pt-1"><span>ADR</span><span class="font-mono font-bold" x-text="fmt(data.summary.occupancy.adr)"></span></div>
+                                    <div class="flex justify-between"><span>TRevPAR</span><span class="font-mono font-bold" x-text="fmt(data.summary.occupancy.trevpar)"></span></div>
+                                    <div class="flex justify-between"><span>DMS</span><span class="font-mono font-bold" x-text="(data.summary.occupancy.avg_stay || 0) + ' n.'"></span></div>
+                                </div>
+                            </div>
+
+                            {{-- Sous-onglet 2 : Caisses & Dépenses --}}
+                            <div x-show="subtab==='cash'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">Sessions de caisse</div>
+                                    <table class="w-full text-xs">
+                                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-left">Caissier / Module</th><th class="px-3 py-2 text-right">Théorique</th><th class="px-3 py-2 text-right">Déclaré</th><th class="px-3 py-2 text-right">Écart</th><th class="px-3 py-2 text-right">Action</th></tr></thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <template x-for="cs in (data.finance?.cash_sessions || [])" :key="cs.id">
+                                                <tr>
+                                                    <td class="px-3 py-2"><span class="font-bold" x-text="cs.user"></span> (<span x-text="cs.module"></span>)</td>
+                                                    <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.theoretical)"></td>
+                                                    <td class="px-3 py-2 text-right font-mono" x-text="fmt(cs.declared)"></td>
+                                                    <td class="px-3 py-2 text-right font-mono font-bold" :class="cs.discrepancy < 0 ? 'text-red-600' : (cs.discrepancy > 0 ? 'text-amber-600' : 'text-emerald-600')" x-text="fmt(cs.discrepancy)"></td>
+                                                    <td class="px-3 py-2 text-right"><button x-show="cs.discrepancy !== 0" type="button" @click="interpellate({ director_name: cs.user, category: 'caisse', metric_label: 'Caisse ' + cs.module, captured_amount: cs.discrepancy, title: 'Écart caisse ' + cs.module })" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">Interpeller</button></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">Dépenses & Achats</div>
+                                    <table class="w-full text-xs">
+                                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-left">Source / Motif</th><th class="px-3 py-2 text-right">Montant</th><th class="px-3 py-2 text-right">Date</th></tr></thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <template x-for="(ex, i) in (data.finance?.expenses?.items || [])" :key="i">
+                                                <tr>
+                                                    <td class="px-3 py-2"><span class="font-bold text-slate-700" x-text="ex.source"></span> · <span x-text="ex.reason"></span></td>
+                                                    <td class="px-3 py-2 text-right font-mono font-bold text-amber-700" x-text="fmt(ex.amount)"></td>
+                                                    <td class="px-3 py-2 text-right text-slate-400" x-text="ex.at"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {{-- Sous-onglet 3 : Créances & Dettes --}}
+                            <div x-show="subtab==='debts'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">Créances clients</div>
+                                    <table class="w-full text-xs">
+                                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-left">Facture / Client</th><th class="px-3 py-2 text-right">Dû</th><th class="px-3 py-2 text-right">Action</th></tr></thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <template x-for="r in (data.finance?.receivables?.items || [])" :key="r.number">
+                                                <tr>
+                                                    <td class="px-3 py-2"><span class="font-bold" x-text="r.number"></span> · <span x-text="r.customer"></span> (<span x-text="r.days_open + ' j'"></span>)</td>
+                                                    <td class="px-3 py-2 text-right font-mono font-bold text-red-600" x-text="fmt(r.due)"></td>
+                                                    <td class="px-3 py-2 text-right"><button type="button" @click="interpellate({ category: 'creance', metric_label: r.number, captured_amount: r.due, title: 'Impayé ' + r.number })" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">Interpeller</button></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">Dettes fournisseurs</div>
+                                    <table class="w-full text-xs">
+                                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th class="px-3 py-2 text-left">Fournisseur</th><th class="px-3 py-2 text-right">Solde dû</th><th class="px-3 py-2 text-right">Échéance</th></tr></thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <template x-for="p in (data.finance?.supplier_payables?.items || [])" :key="p.number">
+                                                <tr>
+                                                    <td class="px-3 py-2"><span class="font-bold" x-text="p.supplier"></span> · <span x-text="p.number"></span></td>
+                                                    <td class="px-3 py-2 text-right font-mono font-bold text-amber-700" x-text="fmt(p.balance_due)"></td>
+                                                    <td class="px-3 py-2 text-right text-slate-500" x-text="p.due_date"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {{-- Sous-onglet 4 : Anomalies & AuditLog --}}
+                            <div x-show="subtab==='control'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">Alertes & Anomalies</div>
+                                    <div class="divide-y divide-slate-100">
+                                        <template x-for="(a, i) in data.alerts" :key="i">
+                                            <div class="p-3 flex items-start justify-between gap-2 text-xs">
                                                 <div>
-                                                    <p class="text-xs font-semibold text-slate-800" x-text="a.title"></p>
-                                                    <p class="text-[11px] text-slate-500 leading-snug mt-0.5" x-text="a.message"></p>
-                                                    <p class="text-[10px] text-slate-400 mt-1" x-text="a.at"></p>
+                                                    <p class="font-bold text-slate-800" x-text="a.title"></p>
+                                                    <p class="text-[11px] text-slate-500" x-text="a.message"></p>
                                                 </div>
+                                                <button type="button" @click="interpellate({ category: a.category || 'general', director_name: a.director || '', captured_amount: a.amount ?? null, title: a.title, note: a.message })" class="shrink-0 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">Interpeller</button>
                                             </div>
                                         </template>
-                                        <template x-if="data.alerts.length===0">
-                                            <div class="px-5 py-10 text-center text-xs text-slate-500">Aucune anomalie détectée. 👍</div>
+                                        <template x-if="data.alerts.length === 0"><div class="p-6 text-center text-xs text-slate-400">Aucune anomalie.</div></template>
+                                    </div>
+                                </div>
+                                <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                                    <div class="px-4 py-3 border-b font-bold text-xs">AuditLog récent</div>
+                                    <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                                        <template x-for="(al, i) in (data.control?.audit_logs || [])" :key="i">
+                                            <div class="p-3 text-xs flex justify-between gap-2">
+                                                <div><span class="font-bold" x-text="al.user"></span> · <span x-text="al.action"></span></div>
+                                                <span class="text-[10px] text-slate-400 shrink-0" x-text="al.at"></span>
+                                            </div>
                                         </template>
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Sous-onglet 5 : Notes / Interpellations de cet établissement --}}
+                            <div x-show="subtab==='notes'" class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                                <template x-for="n in notes" :key="n.id">
+                                    <div class="p-4 text-xs">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded font-bold text-[10px]" :class="n.status==='open' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'" x-text="n.status==='open' ? 'OUVERT' : 'CLÔTURÉ'"></span>
+                                            <span class="font-bold text-slate-900" x-text="n.title"></span>
+                                            <template x-if="n.captured_amount !== null"><span class="font-mono font-bold text-slate-700" x-text="fmt(n.captured_amount) + ' FCFA'"></span></template>
+                                        </div>
+                                        <p class="text-slate-700 mt-1" x-text="n.note"></p>
+                                        <template x-if="n.adjustment_proposal"><p class="text-indigo-700 mt-0.5"><span class="font-bold">Ajustement :</span> <span x-text="n.adjustment_proposal"></span></p></template>
+                                    </div>
+                                </template>
+                                <template x-if="notes.length === 0"><div class="p-8 text-center text-xs text-slate-400">Aucune interpellation enregistrée pour cet établissement.</div></template>
                             </div>
                         </div>
                     </template>
@@ -359,8 +458,6 @@
         </main>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => { if (window.refreshLucideIcons) window.refreshLucideIcons(); });
-    </script>
+    @include('admin.business.partials.interpellation-modal', ['tenants' => collect([$tenant])])
 </body>
 </html>

@@ -1,7 +1,10 @@
 @php
     $t = $report['totals'];
     $cur = $report['currency'];
-    $money = fn ($c) => number_format(($c ?? 0) / 100, 0, ',', ' ');
+    $money = function ($c) {
+        $cents = (int) ($c ?? 0);
+        return number_format($cents / 100, ($cents % 100 !== 0) ? 2 : 0, ',', ' ');
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -18,10 +21,10 @@
         td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; font-size: 10px; }
         .num { text-align: right; }
         .kpi { width: 100%; margin-bottom: 6px; }
-        .kpi td { border: none; padding: 6px 10px; }
+        .kpi td { border: none; padding: 6px 8px; }
         .kpi .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
         .kpi .label { font-size: 9px; color: #64748b; text-transform: uppercase; }
-        .kpi .value { font-size: 15px; font-weight: bold; color: #0f172a; }
+        .kpi .value { font-size: 14px; font-weight: bold; color: #0f172a; }
         .bar-track { background: #f1f5f9; border-radius: 3px; height: 8px; width: 100%; }
         .bar { background: #4f46e5; height: 8px; border-radius: 3px; }
         .neg { color: #dc2626; }
@@ -31,23 +34,28 @@
 <body>
     <h1>Rapport financier consolidé</h1>
     <div class="sub">
-        Propriétaire : {{ $ownerName }} · Période : {{ $report['period'] }} · {{ $report['count'] }} établissement(s) · Généré le {{ $report['generated_at'] }}
+        Propriétaire : {{ $ownerName }} · Période : {{ $report['range_label'] ?: $report['period'] }} · {{ $report['count'] }} établissement(s) · Généré le {{ $report['generated_at'] }}
     </div>
 
-    {{-- KPI --}}
     <table class="kpi">
         <tr>
             <td class="box"><div class="label">Revenu total</div><div class="value">{{ $money($t['revenue']['total']) }} {{ $cur }}</div></td>
             <td class="box"><div class="label">Encaissé</div><div class="value">{{ $money($t['collected']) }} {{ $cur }}</div></td>
-            <td class="box"><div class="label">Dépenses</div><div class="value">{{ $money($t['expenses']) }} {{ $cur }}</div></td>
+            <td class="box"><div class="label">Dépenses & achats</div><div class="value">{{ $money($t['expenses']) }} {{ $cur }}</div></td>
             <td class="box"><div class="label">Résultat net</div><div class="value">{{ $money($t['net']) }} {{ $cur }}</div></td>
+            <td class="box"><div class="label">Trésorerie</div><div class="value">{{ $money($t['treasury_total'] ?? 0) }} {{ $cur }}</div></td>
         </tr>
     </table>
 
     <h2>Revenus par pôle</h2>
     @php
-        $poles = [['Hôtel', $t['revenue']['hotel']], ['Restaurant', $t['revenue']['restaurant']], ['Boutique', $t['revenue']['shop']]];
-        $maxPole = max(1, $t['revenue']['hotel'], $t['revenue']['restaurant'], $t['revenue']['shop']);
+        $poles = [
+            ['Hôtel', $t['revenue']['hotel']],
+            ['Restaurant', $t['revenue']['restaurant']],
+            ['Boutique', $t['revenue']['shop']],
+            ['Banquets', $t['revenue']['banquet'] ?? 0],
+        ];
+        $maxPole = max(1, $t['revenue']['hotel'], $t['revenue']['restaurant'], $t['revenue']['shop'], $t['revenue']['banquet'] ?? 0);
     @endphp
     <table>
         @foreach($poles as $p)
@@ -59,36 +67,27 @@
         @endforeach
     </table>
 
-    <h2>Facturation & créances</h2>
+    <h2>Facturation, créances & dettes</h2>
     <table>
-        <tr><th>Facturé</th><th>Payé</th><th>Créances (dû)</th><th>Écart de caisse</th></tr>
+        <tr><th>Facturé</th><th>Créances clients</th><th>Dettes fournisseurs</th><th>Écart de caisse</th></tr>
         <tr>
             <td>{{ $money($t['invoiced']) }} {{ $cur }}</td>
-            <td>{{ $money($t['paid']) }} {{ $cur }}</td>
-            <td class="{{ $t['due'] > 0 ? 'neg' : '' }}">{{ $money($t['due']) }} {{ $cur }}</td>
+            <td class="{{ ($t['receivables_due'] ?? $t['due']) > 0 ? 'neg' : '' }}">{{ $money($t['receivables_due'] ?? $t['due']) }} {{ $cur }}</td>
+            <td class="{{ ($t['payables_due'] ?? 0) > 0 ? 'neg' : '' }}">{{ $money($t['payables_due'] ?? 0) }} {{ $cur }}</td>
             <td class="{{ $t['cash_discrepancy'] < 0 ? 'neg' : '' }}">{{ $money($t['cash_discrepancy']) }} {{ $cur }}</td>
         </tr>
     </table>
 
-    <h2>Encaissements par méthode</h2>
-    <table>
-        <tr><th>Méthode</th><th class="num">Nombre</th><th class="num">Total</th></tr>
-        @forelse($report['payment_methods'] as $m)
-            <tr><td>{{ ucfirst(str_replace('_', ' ', $m['method'])) }}</td><td class="num">{{ $m['count'] }}</td><td class="num">{{ $money($m['total']) }} {{ $cur }}</td></tr>
-        @empty
-            <tr><td colspan="3" style="color:#94a3b8">Aucun encaissement sur la période.</td></tr>
-        @endforelse
-    </table>
-
     <h2>Détail par établissement</h2>
     <table>
-        <tr><th>Établissement</th><th class="num">Revenu</th><th class="num">Encaissé</th><th class="num">Dû</th><th class="num">Dépenses</th><th class="num">Net</th></tr>
+        <tr><th>Établissement</th><th class="num">Revenu</th><th class="num">Encaissé</th><th class="num">Créances</th><th class="num">Dettes fourn.</th><th class="num">Dépenses</th><th class="num">Net</th></tr>
         @foreach($report['establishments'] as $e)
             <tr>
                 <td>{{ $e['name'] }}</td>
                 <td class="num">{{ $money($e['revenue']) }}</td>
                 <td class="num">{{ $money($e['collected']) }}</td>
-                <td class="num {{ $e['due'] > 0 ? 'neg' : '' }}">{{ $money($e['due']) }}</td>
+                <td class="num {{ ($e['receivables_due'] ?? $e['due']) > 0 ? 'neg' : '' }}">{{ $money($e['receivables_due'] ?? $e['due']) }}</td>
+                <td class="num">{{ $money($e['payables_due'] ?? 0) }}</td>
                 <td class="num">{{ $money($e['expenses']) }}</td>
                 <td class="num"><strong>{{ $money($e['net']) }}</strong></td>
             </tr>
@@ -96,12 +95,13 @@
     </table>
 
     @if(count($report['expenses']) > 0)
-        <h2>Dépenses</h2>
+        <h2>Dépenses & achats (top 30)</h2>
         <table>
-            <tr><th>Établissement</th><th class="num">Montant</th><th>Motif</th><th>Par</th><th>Date</th></tr>
+            <tr><th>Établissement</th><th>Source</th><th class="num">Montant</th><th>Motif</th><th>Par</th><th>Date</th></tr>
             @foreach(array_slice($report['expenses'], 0, 30) as $e)
                 <tr>
                     <td>{{ $e['establishment'] ?? '' }}</td>
+                    <td>{{ $e['source'] ?? 'Caisse' }}</td>
                     <td class="num">{{ $money($e['amount'] ?? 0) }} {{ $cur }}</td>
                     <td>{{ $e['reason'] ?? '' }}</td>
                     <td>{{ $e['user'] ?? '' }}</td>
@@ -111,6 +111,6 @@
         </table>
     @endif
 
-    <div class="foot">WeTchah ERP — Rapport généré automatiquement. Les montants sont en {{ $cur }}.</div>
+    <div class="foot">WeTchah ERP — Montants exacts en {{ $cur }}.</div>
 </body>
 </html>
