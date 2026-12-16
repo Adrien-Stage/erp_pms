@@ -2402,7 +2402,7 @@ class AdminAuditController extends Controller
         $segment = $request->segment(2); // business/{segment}
         $activeTab = $request->input('tab', $segment ?: 'dashboard');
 
-        if (! in_array($activeTab, ['dashboard', 'establishments', 'analytics', 'clients', 'employees', 'revenue'])) {
+        if (! in_array($activeTab, ['dashboard', 'establishments', 'analytics', 'clients', 'employees', 'revenue', 'control'])) {
             $activeTab = 'dashboard';
         }
 
@@ -2474,16 +2474,18 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        [$period, $from, $to] = $this->businessPeriodParams($request);
+        $query = array_filter(['period' => $period, 'from' => $from, 'to' => $to], fn ($v) => $v !== null && $v !== '');
 
-        $summary = $client->fetch($tenant, 'summary', ['period' => $period]);
+        $summary = $client->fetch($tenant, 'summary', $query);
         if ($summary === null) {
             return response()->json(['reachable' => false]);
         }
 
-        $revenue = $client->fetch($tenant, 'revenue', ['period' => $period]);
-        $alerts = $client->fetch($tenant, 'alerts', ['period' => $period]);
+        $revenue = $client->fetch($tenant, 'revenue', $query);
+        $alerts = $client->fetch($tenant, 'alerts', $query);
+        $finance = $client->fetch($tenant, 'finance', $query);
+        $control = $client->fetch($tenant, 'control', $query);
 
         return response()->json([
             'reachable' => true,
@@ -2491,6 +2493,8 @@ class AdminAuditController extends Controller
             'summary' => $summary,
             'series' => $revenue['series'] ?? null,
             'alerts' => $alerts['alerts'] ?? [],
+            'finance' => $finance,
+            'control' => $control,
         ]);
     }
 
@@ -2505,12 +2509,11 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        [$period, $from, $to] = $this->businessPeriodParams($request);
 
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
 
-        return response()->json($client->overview($tenants, $period));
+        return response()->json($client->overview($tenants, $period, $from, $to));
     }
 
     /**
@@ -2525,10 +2528,28 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = $this->businessPeriod($request);
+        [$period, $from, $to] = $this->businessPeriodParams($request);
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
 
-        return response()->json($client->financeReport($tenants, $period));
+        return response()->json($client->financeReport($tenants, $period, $from, $to));
+    }
+
+    /** Contrôle d'exploitation consolidé (AJAX) : anomalies détaillées & audit. */
+    public function businessControlData(Request $request, BusinessReportingClient $client)
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isOwner()) {
+            abort(403);
+        }
+
+        [$period, $from, $to] = $this->businessPeriodParams($request);
+        $query = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name');
+        if ($request->filled('slug')) {
+            $query->where('slug', $request->string('slug'));
+        }
+        $tenants = $query->get();
+
+        return response()->json($client->control($tenants, $period, $from, $to));
     }
 
     /** Export Excel (avec graphes) du rapport financier consolidé. */
@@ -2539,9 +2560,9 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = $this->businessPeriod($request);
+        [$period, $from, $to] = $this->businessPeriodParams($request);
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
-        $report = $client->financeReport($tenants, $period);
+        $report = $client->financeReport($tenants, $period, $from, $to);
 
         AuditLog::record($user->id, 'business_report_export', "Export Excel du rapport financier ({$period})", 'business');
 
@@ -2565,9 +2586,9 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = $this->businessPeriod($request);
+        [$period, $from, $to] = $this->businessPeriodParams($request);
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
-        $report = $client->financeReport($tenants, $period);
+        $report = $client->financeReport($tenants, $period, $from, $to);
 
         AuditLog::record($user->id, 'business_report_export', "Export PDF du rapport financier ({$period})", 'business');
 
@@ -2579,10 +2600,21 @@ class AdminAuditController extends Controller
         return $pdf->download('rapport_financier_'.$period.'_'.now()->format('Ymd_His').'.pdf');
     }
 
-    private function businessPeriod(Request $request): string
+    /**
+     * @return array{0: string, 1: ?string, 2: ?string}
+     */
+    private function businessPeriodParams(Request $request): array
     {
-        return in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        $p = (string) $request->query('period', 'month');
+        $period = in_array($p, ['today', 'week', 'month', 'year', 'custom'], true) ? $p : 'month';
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        return [
+            $period,
+            is_string($from) && $from !== '' ? $from : null,
+            is_string($to) && $to !== '' ? $to : null,
+        ];
     }
 
     /**
@@ -2653,12 +2685,11 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        [$period, $from, $to] = $this->businessPeriodParams($request);
 
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
 
-        return response()->json($client->statistics($tenants, $period));
+        return response()->json($client->statistics($tenants, $period, $from, $to));
     }
 
     /**
@@ -2672,12 +2703,11 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        [$period, $from, $to] = $this->businessPeriodParams($request);
 
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
 
-        return response()->json($client->customers($tenants, $period));
+        return response()->json($client->customers($tenants, $period, $from, $to));
     }
 
     /**
@@ -2691,8 +2721,8 @@ class AdminAuditController extends Controller
             abort(403);
         }
 
-        $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
-            ? $request->query('period') : 'month';
+        [$period, $from, $to] = $this->businessPeriodParams($request);
+        $query = array_filter(['period' => $period, 'from' => $from, 'to' => $to], fn ($v) => $v !== null && $v !== '');
 
         $tenants = $user->tenants()->whereNotNull('provisioned_at')->orderBy('name')->get();
 
@@ -2700,21 +2730,21 @@ class AdminAuditController extends Controller
         $hotel = [];
         $restaurant = [];
         $shop = [];
+        $banquet = [];
 
         foreach ($tenants as $tenant) {
-            $data = $client->fetch($tenant, 'revenue', ['period' => $period]);
+            $data = $client->fetch($tenant, 'revenue', $query);
             $series = $data['series'] ?? null;
             if (! $series) {
                 continue;
             }
 
-            // Le premier établissement joignable fixe les labels ; les suivants
-            // sont additionnés point par point (mêmes bornes de période).
             if (empty($labels)) {
                 $labels = $series['labels'] ?? [];
                 $hotel = $series['hotel'] ?? [];
                 $restaurant = $series['restaurant'] ?? [];
                 $shop = $series['shop'] ?? [];
+                $banquet = $series['banquet'] ?? [];
             } else {
                 foreach (($series['hotel'] ?? []) as $i => $v) {
                     $hotel[$i] = ($hotel[$i] ?? 0) + $v;
@@ -2725,6 +2755,9 @@ class AdminAuditController extends Controller
                 foreach (($series['shop'] ?? []) as $i => $v) {
                     $shop[$i] = ($shop[$i] ?? 0) + $v;
                 }
+                foreach (($series['banquet'] ?? []) as $i => $v) {
+                    $banquet[$i] = ($banquet[$i] ?? 0) + $v;
+                }
             }
         }
 
@@ -2734,6 +2767,7 @@ class AdminAuditController extends Controller
             'hotel' => array_values($hotel),
             'restaurant' => array_values($restaurant),
             'shop' => array_values($shop),
+            'banquet' => array_values($banquet),
         ]);
     }
 }
