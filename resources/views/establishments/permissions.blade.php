@@ -1,32 +1,5 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <x-favicon />
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Wetchah ERP — Matrice des droits · {{ $tenant->name }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-gray-100 font-sans antialiased">
-
-    <header class="bg-white shadow">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-            <div class="flex items-center gap-3">
-                <x-brand variant="mark" class="h-9 shrink-0" />
-                <div>
-                    <h1 class="text-xl font-semibold leading-tight text-gray-800">Matrice des droits</h1>
-                    <p class="mt-0.5 text-xs text-gray-500">{{ $tenant->name }}</p>
-                </div>
-            </div>
-            <a href="{{ route(auth()->user()->isTechAdmin() ? 'tech.establishments.show' : 'business.establishments.show', $tenant) }}"
-               class="text-xs font-medium text-gray-500 hover:text-gray-800">&larr; Retour à l'établissement</a>
-        </div>
-    </header>
-
-    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-5">
+<x-erp-shell :activeTab="auth()->user()?->isTechAdmin() ? 'tenants' : 'establishments'" :title="'Wetchah ERP — Matrice des droits · ' . $tenant->name" breadcrumb="Droits & rôles" :backUrl="route((auth()->user()?->isTechAdmin() ? 'tech.' : 'business.') . 'establishments.show', $tenant)" :backLabel="$tenant->name">
+<div class="space-y-5">
 
         @if(session('success'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>
@@ -65,7 +38,7 @@
                     ->groupBy(fn ($roles, $droit) => explode('.', $droit)[0], preserveKeys: true);
             @endphp
 
-            <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
+            <div class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs leading-relaxed text-[#52525B]">
                 <p>
                     Chaque case indique si le rôle détient le droit. Les cases pré-cochées viennent du
                     gabarit livré avec l'application ; décocher pose un <strong>refus</strong>, cocher une case
@@ -79,13 +52,13 @@
             </div>
 
             @if(!empty($matrice['incompatibilites']))
-                <details class="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <details class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3">
                     <summary class="cursor-pointer text-xs font-semibold text-slate-700">
                         Cumuls de rôles refusés ({{ count($matrice['incompatibilites']) }})
                     </summary>
                     <ul class="mt-2 space-y-1.5">
                         @foreach($matrice['incompatibilites'] as $paire)
-                            <li class="text-[11px] leading-relaxed text-slate-600">
+                            <li class="text-[11px] leading-relaxed text-[#52525B]">
                                 <span class="font-mono font-semibold">{{ implode(' × ', $paire['roles']) }}</span>
                                 — {{ $paire['motif'] }}
                             </li>
@@ -101,46 +74,46 @@
                 {{-- Barre de recherche. Deux cent vingt-six droits sur dix rôles
                      ne se parcourent pas à l'œil : on cherche « economat » ou
                      « supprimer », on ne fait pas défiler. --}}
-                <div class="sticky top-0 z-40 mb-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
+                <div class="sticky top-0 z-40 mb-3 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2.5">
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="relative min-w-[14rem] flex-1">
-                            <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                            <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
                                  fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                             </svg>
                             <input type="search" id="recherche" autocomplete="off"
                                    placeholder="Filtrer un droit — « economat », « supprimer », « ledger.periods »…"
-                                   class="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-500">
+                                   class="w-full rounded-lg border border-[#D4D4D8] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-slate-500">
                         </div>
 
                         {{-- Une colonne à la fois : dix rôles de front rendent
                              illisible le réglage d'un seul. --}}
                         <select id="filtre-role"
-                                class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-slate-500">
+                                class="rounded-lg border border-[#D4D4D8] px-2.5 py-1.5 text-xs outline-none focus:border-slate-500">
                             <option value="">Tous les rôles</option>
                             @foreach($rolesAssignables as $role)
                                 <option value="{{ $role['slug'] }}">{{ $role['name'] }}</option>
                             @endforeach
                         </select>
 
-                        <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600">
-                            <input type="checkbox" id="filtre-ecarts" class="rounded border-slate-300">
+                        <label class="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] px-2.5 py-1.5 text-xs text-[#52525B]">
+                            <input type="checkbox" id="filtre-ecarts" class="rounded border-[#D4D4D8]">
                             Écarts seulement
                         </label>
 
                         <div class="ml-auto flex items-center gap-2">
                             <button type="button" data-plier="ouvrir"
-                                    class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
+                                    class="rounded-lg border border-[#D4D4D8] px-2.5 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAFAFA]">
                                 Tout déplier
                             </button>
                             <button type="button" data-plier="fermer"
-                                    class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
+                                    class="rounded-lg border border-[#D4D4D8] px-2.5 py-1 text-[11px] font-semibold text-[#52525B] hover:bg-[#FAFAFA]">
                                 Tout replier
                             </button>
                         </div>
                     </div>
 
-                    <p id="resultat-filtre" class="mt-1.5 hidden text-[11px] text-slate-500"></p>
+                    <p id="resultat-filtre" class="mt-1.5 hidden text-[11px] text-[#52525B]"></p>
                 </div>
 
                 @foreach($parModule as $module => $droits)
@@ -163,16 +136,16 @@
                          Les cases d'un module replié restent dans le document,
                          donc une modification faite puis repliée part quand même
                          à l'enregistrement. --}}
-                    <details class="module group mb-4 overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    <details class="module group mb-4 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white"
                              @if($ecartsDuModule > 0) open @endif>
-                        <summary class="flex cursor-pointer select-none items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5 hover:bg-slate-100">
+                        <summary class="flex cursor-pointer select-none items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2.5 hover:bg-[#F3F4F6]">
                             <div class="flex items-center gap-2">
-                                <svg class="h-3.5 w-3.5 text-slate-400 transition-transform group-open:rotate-90"
+                                <svg class="h-3.5 w-3.5 text-[#71717A] transition-transform group-open:rotate-90"
                                      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                                 </svg>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ $module }}</h3>
-                                <span class="text-[11px] font-normal text-slate-400">{{ count($droits) }} droit(s)</span>
+                                <span class="text-[11px] font-normal text-[#71717A]">{{ count($droits) }} droit(s)</span>
                             </div>
 
                             <span class="badge-ecarts rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 {{ $ecartsDuModule > 0 ? '' : 'hidden' }}">
@@ -189,12 +162,12 @@
                                 <thead>
                                     <tr>
                                         {{-- Coin : figé dans les deux sens, donc au-dessus des deux. --}}
-                                        <th class="sticky left-0 top-0 z-30 min-w-[16rem] border-b border-r border-slate-200 bg-slate-50 px-4 py-2 text-left font-semibold text-slate-500">
+                                        <th class="sticky left-0 top-0 z-30 min-w-[16rem] border-b border-r border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2 text-left font-semibold text-[#52525B]">
                                             Droit
                                         </th>
                                         @foreach($rolesAssignables as $role)
                                             <th data-colonne="{{ $role['slug'] }}"
-                                                class="sticky top-0 z-20 border-b border-slate-200 bg-slate-50 px-2 py-2 text-center font-semibold text-slate-500 whitespace-nowrap"
+                                                class="sticky top-0 z-20 border-b border-[#E4E4E7] bg-[#FAFAFA] px-2 py-2 text-center font-semibold text-[#52525B] whitespace-nowrap"
                                                 title="{{ $role['name'] }}">
                                                 {{ $role['slug'] }}
                                             </th>
@@ -205,7 +178,7 @@
                                     @foreach($droits as $droit => $rolesDuGabarit)
                                         <tr class="group">
                                             <th scope="row"
-                                                class="sticky left-0 z-10 border-b border-r border-slate-100 bg-white px-4 py-1.5 text-left font-mono text-[11px] font-normal text-slate-700 group-hover:bg-slate-50">
+                                                class="sticky left-0 z-10 border-b border-r border-[#E4E4E7] bg-white px-4 py-1.5 text-left font-mono text-[11px] font-normal text-slate-700 group-hover:bg-[#FAFAFA]">
                                                 {{ $droit }}
                                             </th>
                                             @foreach($rolesAssignables as $role)
@@ -217,20 +190,20 @@
                                                     $lecture  = str_ends_with($droit, '.voir') || str_ends_with($droit, '.export');
                                                 @endphp
                                                 <td data-colonne="{{ $role['slug'] }}"
-                                                    class="border-b border-slate-100 px-2 py-1.5 text-center group-hover:bg-slate-50">
+                                                    class="border-b border-[#E4E4E7] px-2 py-1.5 text-center group-hover:bg-[#FAFAFA]">
                                                     <input type="checkbox"
                                                            data-gabarit="{{ $gabarit ? '1' : '0' }}"
                                                            data-role="{{ $role['slug'] }}"
                                                            data-droit="{{ $droit }}"
                                                            @checked($coche)
-                                                           class="case-droit rounded border-slate-300 {{ $ecart ? 'ring-2 ring-amber-400' : '' }}">
+                                                           class="case-droit rounded border-[#D4D4D8] {{ $ecart ? 'ring-2 ring-amber-400' : '' }}">
 
                                                     {{-- Étendue : seules les consultations la portent. Restreindre
                                                          une écriture n'aurait pas de sens ici — c'est le droit
                                                          lui-même qu'on retire. --}}
                                                     @if($lecture)
                                                         <select data-portee-de="{{ $role['slug'] }}|{{ $droit }}"
-                                                                class="portee mt-1 block w-full rounded border-slate-200 text-[10px] {{ $coche ? '' : 'invisible' }}">
+                                                                class="portee mt-1 block w-full rounded border-[#E4E4E7] text-[10px] {{ $coche ? '' : 'invisible' }}">
                                                             @foreach($portees as $portee)
                                                                 <option value="{{ $portee['valeur'] }}"
                                                                         @selected(($ecart['scope'] ?? 'etablissement') === $portee['valeur'])>
@@ -249,21 +222,21 @@
                     </details>
                 @endforeach
 
-                <div class="sticky bottom-0 z-40 flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg">
+                <div class="sticky bottom-0 z-40 flex items-center justify-between gap-4 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 shadow-lg">
                     <div class="flex-1">
                         {{-- Sans « name » : la valeur n'est pas postée telle quelle,
                              elle est recopiée sur chaque écart du lot. Un attribut
                              « name » laisserait croire qu'elle compte seule. --}}
                         <input type="text" id="motif" maxlength="255"
                                placeholder="Motif de la modification — consigné au journal et sur chaque droit modifié"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-slate-500">
-                        <p class="mt-1 text-[11px] text-slate-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-xs outline-none focus:border-slate-500">
+                        <p class="mt-1 text-[11px] text-[#52525B]">
                             <span id="compteur">0</span> écart(s) au gabarit.
                             <span id="exigence" class="hidden font-medium text-amber-700">Indiquez un motif pour enregistrer.</span>
                         </p>
                     </div>
                     <button type="submit" id="appliquer" disabled
-                            class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+                            class="shrink-0 rounded-lg bg-[#121316] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#121316] disabled:cursor-not-allowed disabled:bg-slate-300">
                         Appliquer à l'établissement
                     </button>
                 </div>
@@ -437,5 +410,5 @@
             </script>
         @endif
     </div>
-</body>
-</html>
+
+</x-erp-shell>

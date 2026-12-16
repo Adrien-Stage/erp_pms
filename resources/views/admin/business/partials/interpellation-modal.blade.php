@@ -7,18 +7,18 @@
      @open-interpellation.window="openWith($event.detail)"
      x-show="open"
      style="display: none;"
-     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-    <div @click.away="close()" class="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
-        <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-            <h3 class="text-sm font-bold">Noter / Interpeller le directeur</h3>
-            <button type="button" @click="close()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+     class="fixed inset-0 z-50 flex items-center justify-center bg-[#121316]/45 backdrop-blur-[2px] p-4">
+    <div @click.away="close()" class="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-[#E4E4E7] overflow-hidden">
+        <div class="px-5 py-3.5 bg-white border-b border-[#E4E4E7] flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-[#121316]">Noter / Interpeller le directeur</h3>
+            <button type="button" @click="close()" class="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#71717A] hover:bg-[#F3F4F6] hover:text-[#121316] text-base leading-none">&times;</button>
         </div>
 
         <form @submit.prevent="submit()" class="p-5 space-y-3 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Établissement *</label>
-                    <select x-model="form.tenant_id" required class="w-full rounded-lg border-slate-300 text-xs">
+                    <label class="block font-semibold text-[#52525B] mb-1">Établissement *</label>
+                    <select x-model="form.tenant_id" required class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]">
                         <option value="">— Choisir —</option>
                         @foreach($interpellationTenants as $t)
                             <option value="{{ $t->id }}">{{ $t->name }}</option>
@@ -26,61 +26,61 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Directeur / Responsable visé</label>
+                    <label class="block font-semibold text-[#52525B] mb-1">Directeur / Responsable visé</label>
                     <input type="text" x-model="form.director_name" placeholder="Ex : DG / Contrôleur"
-                           class="w-full rounded-lg border-slate-300 text-xs">
+                           class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Catégorie</label>
-                    <select x-model="form.category" class="w-full rounded-lg border-slate-300 text-xs">
+                    <label class="block font-semibold text-[#52525B] mb-1">Catégorie</label>
+                    <select x-model="form.category" class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]">
                         @foreach($interpellationCategories as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Période concernée</label>
+                    <label class="block font-semibold text-[#52525B] mb-1">Période concernée</label>
                     <input type="text" x-model="form.period_label" placeholder="Ex : 01/11 – 15/11/2026"
-                           class="w-full rounded-lg border-slate-300 text-xs">
+                           class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Titre / Objet *</label>
+                    <label class="block font-semibold text-[#52525B] mb-1">Titre / Objet *</label>
                     <input type="text" x-model="form.title" required placeholder="Ex : Écart de caisse réception"
-                           class="w-full rounded-lg border-slate-300 text-xs">
+                           class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]">
                 </div>
                 <div>
-                    <label class="block font-bold text-slate-600 mb-1">Montant / Indicateur capturé</label>
+                    <label class="block font-semibold text-[#52525B] mb-1">Montant / Indicateur capturé</label>
                     <input type="text" x-model="displayAmount" readonly
-                           class="w-full rounded-lg border-slate-200 bg-slate-50 text-xs font-mono text-slate-700">
+                           class="w-full rounded-lg border-[#E4E4E7] bg-[#F3F4F6] text-xs font-mono tabular-nums text-[#121316]">
                 </div>
             </div>
 
             <div>
-                <label class="block font-bold text-slate-600 mb-1">Constat / Question au directeur *</label>
+                <label class="block font-semibold text-[#52525B] mb-1">Constat / Question au directeur *</label>
                 <textarea x-model="form.note" rows="3" required placeholder="Explications attendues sur ce chiffre..."
-                          class="w-full rounded-lg border-slate-300 text-xs"></textarea>
+                          class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]"></textarea>
             </div>
 
             <div>
-                <label class="block font-bold text-slate-600 mb-1">Proposition d'ajustement</label>
+                <label class="block font-semibold text-[#52525B] mb-1">Proposition d'ajustement</label>
                 <textarea x-model="form.adjustment_proposal" rows="2" placeholder="Ex : Contrôle double signature à la clôture..."
-                          class="w-full rounded-lg border-slate-300 text-xs"></textarea>
+                          class="w-full rounded-lg border-[#E4E4E7] text-xs focus:border-[#7122FA] focus:ring-[#7122FA]"></textarea>
             </div>
 
             <div x-show="error" class="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-red-700 font-semibold" x-text="error"></div>
 
-            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
-                <button type="button" @click="close()" class="rounded-lg border border-slate-300 px-3.5 py-2 font-semibold text-slate-600 hover:bg-slate-50">
+            <div class="pt-3 flex items-center justify-end gap-2 border-t border-[#E4E4E7] bg-[#FAFAFA] -mx-5 -mb-5 px-5 py-3">
+                <button type="button" @click="close()" class="rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2 font-medium text-[#52525B] hover:bg-[#F3F4F6]">
                     Annuler
                 </button>
                 <button type="submit" :disabled="saving"
-                        class="rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
+                        class="rounded-lg bg-[#121316] px-4 py-2 font-semibold text-white hover:bg-[#7122FA] transition disabled:opacity-50">
                     <span x-text="saving ? 'Enregistrement…' : 'Enregistrer dans mon journal'"></span>
                 </button>
             </div>

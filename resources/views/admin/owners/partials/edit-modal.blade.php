@@ -5,65 +5,65 @@
     qu'une modale par propriétaire : sur un registre de plusieurs dizaines de
     comptes, le second choix alourdirait la page pour rien.
 --}}
-<div id="owner-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+<div id="owner-edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#121316]/50 p-4">
     <div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
         <form method="POST" id="owner-edit-form">
             @csrf
 
-            <div class="border-b border-slate-200 px-6 py-4">
-                <h3 class="text-base font-bold text-slate-900">Modifier le propriétaire</h3>
-                <p class="mt-0.5 text-xs text-slate-500" id="owner-edit-subtitle"></p>
+            <div class="border-b border-[#E4E4E7] px-6 py-4">
+                <h3 class="text-base font-bold text-[#121316]">Modifier le propriétaire</h3>
+                <p class="mt-0.5 text-xs text-[#52525B]" id="owner-edit-subtitle"></p>
             </div>
 
             <div class="space-y-4 px-6 py-5">
                 <div>
-                    <label for="owner-edit-name" class="mb-1 block text-xs font-semibold text-slate-600">Nom complet</label>
+                    <label for="owner-edit-name" class="mb-1 block text-xs font-semibold text-[#52525B]">Nom complet</label>
                     <input type="text" id="owner-edit-name" name="name" required
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="owner-edit-email" class="mb-1 block text-xs font-semibold text-slate-600">Email</label>
+                        <label for="owner-edit-email" class="mb-1 block text-xs font-semibold text-[#52525B]">Email</label>
                         <input type="email" id="owner-edit-email" name="email" required
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                     </div>
                     <div>
-                        <label for="owner-edit-phone" class="mb-1 block text-xs font-semibold text-slate-600">Téléphone</label>
+                        <label for="owner-edit-phone" class="mb-1 block text-xs font-semibold text-[#52525B]">Téléphone</label>
                         <input type="text" id="owner-edit-phone" name="phone"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="owner-edit-company" class="mb-1 block text-xs font-semibold text-slate-600">Société</label>
+                        <label for="owner-edit-company" class="mb-1 block text-xs font-semibold text-[#52525B]">Société</label>
                         <input type="text" id="owner-edit-company" name="company_name"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                     </div>
                     <div>
-                        <label for="owner-edit-nationality" class="mb-1 block text-xs font-semibold text-slate-600">Nationalité</label>
+                        <label for="owner-edit-nationality" class="mb-1 block text-xs font-semibold text-[#52525B]">Nationalité</label>
                         <input type="text" id="owner-edit-nationality" name="nationality"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                               class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                     </div>
                 </div>
 
                 <div>
-                    <label for="owner-edit-password" class="mb-1 block text-xs font-semibold text-slate-600">
-                        Nouveau mot de passe <span class="font-normal text-slate-400">(laisser vide pour ne pas changer)</span>
+                    <label for="owner-edit-password" class="mb-1 block text-xs font-semibold text-[#52525B]">
+                        Nouveau mot de passe <span class="font-normal text-[#71717A]">(laisser vide pour ne pas changer)</span>
                     </label>
                     <input type="password" id="owner-edit-password" name="password" autocomplete="new-password"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                           class="w-full rounded-lg border border-[#D4D4D8] px-3 py-2 text-sm outline-none focus:border-[#7122FA] focus:ring-1 focus:ring-[#7122FA]">
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            <div class="flex justify-end gap-3 border-t border-[#E4E4E7] bg-[#FAFAFA] px-6 py-4">
                 <button type="button" onclick="window.closeOwnerEdit()"
-                        class="px-4 py-2 text-sm font-medium text-slate-600 transition hover:text-slate-900">
+                        class="px-4 py-2 text-sm font-medium text-[#52525B] transition hover:text-[#121316]">
                     Annuler
                 </button>
                 <button type="submit"
-                        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        class="rounded-lg bg-[#121316] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#7122FA]">
                     Enregistrer
                 </button>
             </div>

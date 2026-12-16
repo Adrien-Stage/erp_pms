@@ -11,21 +11,21 @@
 
     {{-- Modal --}}
     <div class="relative flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-md transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all">
+        <div class="w-full max-w-md transform overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-xl transition-all">
 
             {{-- Header --}}
-            <div class="flex items-center gap-3 bg-red-50 px-6 py-4 border-b border-red-100">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+            <div class="flex items-center gap-3 bg-red-50/70 px-6 py-4 border-b border-red-100">
+                <div class="flex-shrink-0 w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
                     <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
                     </svg>
                 </div>
                 <div>
-                    <h3 id="access-denied-title" class="text-lg font-heading font-semibold text-red-900">
+                    <h3 id="access-denied-title" class="text-base font-semibold text-red-950">
                         Accès refusé
                     </h3>
-                    <p id="access-denied-subtitle" class="text-sm text-red-700">
+                    <p id="access-denied-subtitle" class="text-xs text-red-700">
                         Vous n'avez pas les permissions nécessaires
                     </p>
                 </div>
@@ -33,17 +33,17 @@
 
             {{-- Content --}}
             <div class="px-6 py-4">
-                <p id="access-denied-message" class="text-sm text-primary/80 leading-relaxed">
+                <p id="access-denied-message" class="text-sm text-[#52525B] leading-relaxed">
                     Message d'erreur personnalisé sera affiché ici.
                 </p>
             </div>
 
             {{-- Actions : UN SEUL bouton renvoyant vers /login --}}
-            <div class="flex items-center justify-end px-6 py-4 bg-accent/20 border-t border-secondary/10">
+            <div class="flex items-center justify-end px-6 py-3.5 bg-[#FAFAFA] border-t border-[#E4E4E7]">
                 <button type="button"
                         id="access-denied-action-btn"
                         onclick="redirectToLogin()"
-                        class="w-full sm:w-auto px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-surface-dark transition-colors text-center shadow-xs">
+                        class="w-full sm:w-auto px-5 py-2 bg-[#121316] text-white text-xs font-semibold rounded-lg hover:bg-[#7122FA] transition-colors text-center">
                     Se connecter
                 </button>
             </div>

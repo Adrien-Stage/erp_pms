@@ -82,7 +82,7 @@
         }
 
         const timeSpan = document.createElement('span');
-        timeSpan.className = 'log-time text-slate-500 shrink-0 font-semibold select-none';
+        timeSpan.className = 'log-time text-[#52525B] shrink-0 font-semibold select-none';
         timeSpan.textContent = `[${data.time}]`;
 
         const msgSpan = document.createElement('span');
@@ -104,37 +104,37 @@
     }
     </script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased font-body">
+<body class="min-h-screen bg-white text-[#121316] antialiased font-body">
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 w-full bg-[#0f172a] border-b border-slate-800 text-white shadow-md">
-        <div class="mx-auto px-5 lg:px-8 flex items-center justify-between h-14">
+    <!-- Top Navigation Bar (Minimaliste) -->
+    <header class="sticky top-0 z-30 w-full bg-white/90 backdrop-blur-md border-b border-[#E4E4E7] text-[#121316]">
+        <div class="mx-auto px-5 lg:px-8 flex items-center justify-between h-[52px]">
             <div class="flex items-center gap-4">
                 <a href="{{ route(auth()->user()?->isTechAdmin() ? 'tech.dashboard' : 'business.dashboard') }}"
                    class="shrink-0" title="Wetchah ERP">
                     <x-brand variant="mark" class="h-7" />
                 </a>
-                <div class="h-5 w-px bg-slate-700"></div>
-                <a href="{{ route('tech.dashboard', ['tab' => 'tenants']) }}" class="flex items-center gap-2 text-slate-400 hover:text-white transition text-xs font-semibold">
+                <div class="h-4 w-px bg-[#E4E4E7]"></div>
+                <a href="{{ route('tech.dashboard', ['tab' => 'tenants']) }}" class="flex items-center gap-2 text-[#52525B] hover:text-[#121316] transition text-xs font-medium">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
                     </svg>
                     Établissements
                 </a>
-                <div class="h-5 w-px bg-slate-700"></div>
+                <div class="h-4 w-px bg-[#E4E4E7]"></div>
                 <div class="flex items-center gap-3">
                     @if(!empty($tenant->settings['logo']))
                         <img src="{{ asset('storage/' . $tenant->settings['logo']) }}" alt="{{ $tenant->name }}" class="h-7 object-contain">
                     @else
-                        <div class="h-7 w-7 rounded bg-indigo-600/20 flex items-center justify-center">
-                            <svg class="h-4 w-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <div class="h-7 w-7 rounded bg-[#121316]/20 flex items-center justify-center">
+                            <svg class="h-4 w-4 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.053.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
                             </svg>
                         </div>
                     @endif
                     <div>
-                        <h1 class="text-sm font-bold text-white leading-none">{{ $tenant->name }}</h1>
-                        <p class="text-[10px] text-slate-400 font-mono">{{ $tenant->slug }}</p>
+                        <h1 class="text-sm font-semibold text-[#121316] leading-none">{{ $tenant->name }}</h1>
+                        <p class="text-[10px] text-[#71717A] font-mono">{{ $tenant->slug }}</p>
                     </div>
                 </div>
             </div>
@@ -142,24 +142,24 @@
             <div class="flex items-center gap-3">
                 @php
                     $dockerBadge = match($tenant->docker_status) {
-                        'running'  => ['label' => 'Conteneurs actifs',  'classes' => 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', 'dot' => 'bg-emerald-400'],
-                        'creating' => ['label' => 'Provisioning…',      'classes' => 'bg-amber-500/10 text-amber-400 border-amber-500/30',       'dot' => 'bg-amber-400 animate-pulse'],
-                        'error'    => ['label' => 'Erreur conteneurs',  'classes' => 'bg-red-500/10 text-red-400 border-red-500/30',             'dot' => 'bg-red-400'],
-                        default    => ['label' => 'Conteneurs arrêtés', 'classes' => 'bg-slate-500/10 text-slate-400 border-slate-500/30',       'dot' => 'bg-slate-400'],
+                        'running'  => ['label' => 'Conteneurs actifs',  'classes' => 'bg-emerald-50 text-emerald-700 border-emerald-200', 'dot' => 'bg-emerald-400'],
+                        'creating' => ['label' => 'Provisioning…',      'classes' => 'bg-amber-50 text-amber-700 border-amber-200',       'dot' => 'bg-amber-400 animate-pulse'],
+                        'error'    => ['label' => 'Erreur conteneurs',  'classes' => 'bg-red-50 text-red-700 border-red-200',             'dot' => 'bg-red-400'],
+                        default    => ['label' => 'Conteneurs arrêtés', 'classes' => 'bg-[#F3F4F6] text-[#52525B] border-[#E4E4E7]',       'dot' => 'bg-slate-400'],
                     };
                 @endphp
                 <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $dockerBadge['classes'] }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $dockerBadge['dot'] }}"></span>
                     {{ $dockerBadge['label'] }}
                 </span>
-                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $tenant->is_active ? 'bg-green-500/10 text-green-400 border-green-500/30' : 'bg-red-500/10 text-red-400 border-red-500/30' }}">
+                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $tenant->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-200' }}">
                     {{ $tenant->is_active ? 'Actif' : 'Inactif' }}
                 </span>
 
                 {{-- Liens d'accès directs --}}
                 @if($tenant->hasGrc())
                     <a href="{{ $tenant->grcUrl() }}" target="_blank"
-                       class="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-500 transition shadow-sm border border-teal-400/30"
+                       class="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-500 transition border border-teal-400/30"
                        title="Ouvrir la plateforme Wetchah_GRC (Contrôle de Gestion & Audit)">
                         <svg class="h-3.5 w-3.5 text-teal-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
@@ -172,7 +172,7 @@
                 @endif
                 @if($tenant->appUrl())
                     <a href="{{ $tenant->appUrl() }}" target="_blank"
-                       class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-sm border border-indigo-400/30"
+                       class="inline-flex items-center gap-1.5 rounded-md bg-[#121316] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#7122FA] transition border border-indigo-400/30"
                        title="Ouvrir l'application PMS de l'établissement">
                         <span>Ouvrir App</span>
                         <svg class="h-3 w-3 text-indigo-200 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -183,7 +183,7 @@
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition">
+                    <button type="submit" class="rounded-md border border-slate-700 bg-white px-3 py-1.5 text-xs font-medium text-[#52525B] border-[#E4E4E7] hover:bg-[#F3F4F6] hover:text-[#121316] transition">
                         Déconnexion
                     </button>
                 </form>
@@ -193,7 +193,7 @@
 
     <div class="flex min-h-[calc(100vh-3.5rem)]">
         <!-- ======= SIDEBAR ======= -->
-        <aside class="fixed top-14 left-0 bottom-0 w-60 overflow-y-auto bg-white border-r border-slate-200 shadow-sm">
+        <aside class="fixed top-[52px] left-0 bottom-0 w-60 overflow-y-auto bg-[#FAFAFA] border-r border-[#E4E4E7]">
             <nav class="p-4 space-y-1">
                 @foreach($sidebarMenus as $key => $menu)
                     <a 
@@ -204,47 +204,47 @@
                             'corbeille'   => route('tech.establishments.corbeille', ['tenant' => $tenant]),
                             default       => route('tech.establishments.show', ['tenant' => $tenant, 'section' => $key]),
                         } }}"
-                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition {{ $section === $key ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent' }}"
+                        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition {{ $section === $key ? 'bg-[#F4EEFF] text-[#7122FA] border border-[#E5D4FF]' : 'text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#121316] border border-transparent' }}"
                     >
                         @if($menu['icon'] === 'chart')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                             </svg>
                         @elseif($menu['icon'] === 'building')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.053.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
                             </svg>
                         @elseif($menu['icon'] === 'briefcase')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z" />
                             </svg>
                         @elseif($menu['icon'] === 'shield')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                             </svg>
                         @elseif($menu['icon'] === 'users')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                             </svg>
                         @elseif($menu['icon'] === 'palette')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z" />
                             </svg>
                         @elseif($menu['icon'] === 'puzzle')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.355.186-.676.401-.959.221-.29.349-.634.349-1.003 0-1.036-1.007-1.875-2.25-1.875s-2.25.84-2.25 1.875c0 .369.128.713.349 1.003.215.283.401.604.401.959v0a.64.64 0 01-.657.643 48.421 48.421 0 01-4.163-.3c.186 1.613.66 3.129 1.41 4.483l.278.483a.798.798 0 00.984.332 48.027 48.027 0 005.15-.87.634.634 0 00.387-.88c-.55-1.15-.894-2.418-1.012-3.77a.637.637 0 01.594-.673h.055c.353 0 .673.186.959.401.29.221.634.349 1.003.349 1.035 0 1.875-1.007 1.875-2.25s-.84-2.25-1.875-2.25c-.37 0-.713.128-1.003.349-.286.215-.606.401-.96.401v0a.64.64 0 01-.643-.657 48.421 48.421 0 01.3-4.163c-1.613.186-3.129.66-4.483 1.41l-.483.278a.798.798 0 00-.332.984c.38.807.686 1.658.914 2.545" />
                             </svg>
                         @elseif($menu['icon'] === 'cog')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                         @elseif($menu['icon'] === 'trash')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                             </svg>
                         @elseif($menu['icon'] === 'globe')
-                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-indigo-500' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <svg class="h-4 w-4 shrink-0 {{ $section === $key ? 'text-[#7122FA]' : 'text-[#71717A]' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18" />
                             </svg>
@@ -255,17 +255,17 @@
             </nav>
 
             <!-- Accès Directs aux Portails -->
-            <div class="border-t border-slate-100 p-4 mt-2">
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Accès Directs</p>
+            <div class="border-t border-[#E4E4E7] p-4 mt-2">
+                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider mb-2">Accès Directs</p>
                 <div class="space-y-1.5">
                     @if($tenant->appUrl())
                         <a href="{{ $tenant->appUrl() }}" target="_blank"
-                           class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 transition">
+                           class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#7122FA] bg-[#F4EEFF]/70 hover:bg-[#F4EEFF]/70 border border-[#E5D4FF] transition">
                             <span class="flex items-center gap-2">
                                 <span class="h-2 w-2 rounded-full {{ $tenant->docker_status === 'running' ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
                                 <span>Application PMS</span>
                             </span>
-                            <span class="font-mono text-[10px] text-indigo-500">:{{ $tenant->app_port }} ↗</span>
+                            <span class="font-mono text-[10px] text-[#7122FA]">:{{ $tenant->app_port }} ↗</span>
                         </a>
                     @endif
 
@@ -295,21 +295,21 @@
             </div>
 
             <!-- Sidebar Footer -->
-            <div class="border-t border-slate-100 p-4 mt-4">
-                <div class="rounded-lg bg-slate-50 border border-slate-200 p-3">
-                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Statistiques</p>
-                    <div class="space-y-1.5 text-xs text-slate-600">
+            <div class="border-t border-[#E4E4E7] p-4 mt-4">
+                <div class="rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] p-3">
+                    <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider mb-2">Statistiques</p>
+                    <div class="space-y-1.5 text-xs text-[#52525B]">
                         <div class="flex justify-between">
                             <span>Utilisateurs</span>
-                            <span class="font-bold text-slate-800">{{ $tenant->users_count }}</span>
+                            <span class="font-bold text-[#121316]">{{ $tenant->users_count }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span>Chambres</span>
-                            <span class="font-bold text-slate-800">{{ $tenant->rooms_count ?? '—' }}</span>
+                            <span class="font-bold text-[#121316]">{{ $tenant->rooms_count ?? '—' }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span>Réservations</span>
-                            <span class="font-bold text-slate-800">{{ $tenant->bookings_count ?? '—' }}</span>
+                            <span class="font-bold text-[#121316]">{{ $tenant->bookings_count ?? '—' }}</span>
                         </div>
                     </div>
                 </div>
@@ -320,21 +320,21 @@
         <main class="flex-1 ml-60 p-8">
             <!-- Flash Messages -->
             @if(session('success'))
-                <div class="mb-6 rounded-lg bg-green-50 border border-green-200 p-4 text-xs font-bold text-green-800 shadow-sm flex items-center gap-2">
+                <div class="mb-6 rounded-lg bg-green-50 border border-green-200 p-4 text-xs font-bold text-green-800 flex items-center gap-2">
                     <svg class="h-4 w-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span>{{ session('success') }}</span>
                 </div>
             @endif
 
             @if(session('warning'))
-                <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 p-4 text-xs font-bold text-amber-900 shadow-sm flex items-center gap-2" role="alert">
+                <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 p-4 text-xs font-bold text-amber-900 flex items-center gap-2" role="alert">
                     <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
                     <span>{{ session('warning') }}</span>
                 </div>
             @endif
 
             @if($errors->any())
-                <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 shadow-sm">
+                <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4">
                     <ul class="list-disc list-inside text-xs text-red-700 space-y-0.5">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -345,14 +345,14 @@
 
             {{-- ==================== ÉCHEC DE PROVISIONING : RELANCE ==================== --}}
             @if($tenant->docker_status === 'error' && !session('start_provisioning'))
-                <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 shadow-sm flex items-center justify-between gap-4">
+                <div class="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-2 text-xs font-bold text-red-800">
                         <svg class="h-4 w-4 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
                         <span>Le provisioning Docker a échoué pour cet établissement.</span>
                     </div>
                     <form action="{{ route('tech.establishments.provision', $tenant) }}" method="POST">
                         @csrf
-                        <button type="submit" class="shrink-0 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition shadow-sm cursor-pointer">
+                        <button type="submit" class="shrink-0 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition cursor-pointer">
                             Relancer le provisioning
                         </button>
                     </form>
@@ -361,29 +361,29 @@
 
             {{-- ==================== LOGS DE PROVISIONING (SSE) ==================== --}}
             @if(session('start_provisioning') || $tenant->docker_status === 'creating')
-                <div class="mb-8 bg-slate-900 rounded-xl border border-slate-800 shadow-2xl overflow-hidden" id="provisioning-log-widget">
+                <div class="mb-8 bg-[#121316] rounded-xl border border-slate-800 shadow-2xl overflow-hidden" id="provisioning-log-widget">
                     <div class="bg-slate-950 px-6 py-4 flex items-center justify-between border-b border-slate-850">
                         <div class="flex items-center gap-3">
                             <span class="flex h-2.5 w-2.5 relative">
-                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#A142FF] opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#7122FA]"></span>
                             </span>
                             <div>
                                 <h3 class="text-xs font-bold text-white uppercase tracking-wider">Provisioning Docker en cours…</h3>
-                                <p class="text-[10px] text-slate-400">Configuration de l'instance et exécution des migrations en direct</p>
+                                <p class="text-[10px] text-[#71717A]">Configuration de l'instance et exécution des migrations en direct</p>
                             </div>
                         </div>
-                        <span class="text-[10px] font-mono text-indigo-400 bg-indigo-950/50 border border-indigo-900/30 rounded px-2 py-0.5" id="provisioning-status">EN COURS</span>
+                        <span class="text-[10px] font-mono text-[#A142FF] bg-indigo-950/50 border border-indigo-900/30 rounded px-2 py-0.5" id="provisioning-status">EN COURS</span>
                     </div>
                     <div class="p-6">
                         <div id="log-output" class="font-mono text-xs text-slate-300 space-y-1.5 bg-slate-950/70 rounded-lg p-5 border border-slate-850 overflow-y-auto h-72 scrollbar-thin scrollbar-thumb-slate-800" style="word-break: break-word; overflow-wrap: break-word;">
-                            <div class="text-slate-500 italic">[Connexion au flux de logs...]</div>
+                            <div class="text-[#52525B] italic">[Connexion au flux de logs...]</div>
                         </div>
-                        <div class="mt-4 flex items-center justify-between text-[10px] text-slate-400">
+                        <div class="mt-4 flex items-center justify-between text-[10px] text-[#71717A]">
                             <span>Veuillez ne pas fermer cette page pendant l'opération.</span>
                             <div class="flex items-center gap-3">
                                 <button type="button" onclick="copyLogText('log-output', this)"
-                                        class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+                                        class="rounded border border-slate-700 bg-[#121316] px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
                                     Copier les logs
                                 </button>
                                 <span class="font-mono" id="log-time-elapsed">Durée : 0s</span>
@@ -445,26 +445,26 @@
             {{-- ==================== VUE D'ENSEMBLE ==================== --}}
             @if($section === 'overview')
                 <div class="mb-6">
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Vue d'ensemble</h2>
-                    <p class="text-xs text-slate-500 mt-1">Tableau de bord de l'établissement {{ $tenant->name }}</p>
+                    <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Vue d'ensemble</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Tableau de bord de l'établissement {{ $tenant->name }}</p>
                 </div>
 
                 <!-- KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] p-5">
                         <div class="flex items-center gap-3">
-                            <div class="rounded-lg bg-indigo-100 p-2.5">
-                                <svg class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <div class="rounded-lg bg-[#F4EEFF] p-2.5">
+                                <svg class="h-5 w-5 text-[#7122FA]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Utilisateurs</p>
-                                <p class="text-2xl font-extrabold text-slate-800">{{ $tenant->users_count }}</p>
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Utilisateurs</p>
+                                <p class="text-2xl font-extrabold text-[#121316]">{{ $tenant->users_count }}</p>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] p-5">
                         <div class="flex items-center gap-3">
                             <div class="rounded-lg bg-emerald-100 p-2.5">
                                 <svg class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -472,12 +472,12 @@
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chambres</p>
-                                <p class="text-2xl font-extrabold text-slate-800">{{ $tenant->rooms_count ?? '—' }}</p>
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Chambres</p>
+                                <p class="text-2xl font-extrabold text-[#121316]">{{ $tenant->rooms_count ?? '—' }}</p>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] p-5">
                         <div class="flex items-center gap-3">
                             <div class="rounded-lg bg-amber-100 p-2.5">
                                 <svg class="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -485,12 +485,12 @@
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Réservations</p>
-                                <p class="text-2xl font-extrabold text-slate-800">{{ $tenant->bookings_count ?? '—' }}</p>
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Réservations</p>
+                                <p class="text-2xl font-extrabold text-[#121316]">{{ $tenant->bookings_count ?? '—' }}</p>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] p-5">
                         <div class="flex items-center gap-3">
                             <div class="rounded-lg bg-violet-100 p-2.5">
                                 <svg class="h-5 w-5 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -498,39 +498,39 @@
                                 </svg>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Devise</p>
-                                <p class="text-2xl font-extrabold text-slate-800">{{ $tenant->currency }}</p>
+                                <p class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Devise</p>
+                                <p class="text-2xl font-extrabold text-[#121316]">{{ $tenant->currency }}</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Portails & Accès Opérationnels -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-6">
-                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden mb-6">
+                    <div class="px-6 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <svg class="h-4 w-4 text-[#52525B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                             </svg>
-                            <h3 class="text-sm font-bold text-slate-800">Accès directs aux services de l'établissement</h3>
+                            <h3 class="text-sm font-bold text-[#121316]">Accès directs aux services de l'établissement</h3>
                         </div>
-                        <span class="text-[10px] text-slate-400">Liens directs d'exploitation</span>
+                        <span class="text-[10px] text-[#71717A]">Liens directs d'exploitation</span>
                     </div>
                     <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <!-- Application PMS -->
-                        <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                        <div class="rounded-xl border border-[#E4E4E7] p-4 bg-[#FAFAFA]/50 flex flex-col justify-between gap-3">
                             <div>
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-slate-800">Application PMS</span>
-                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold {{ $tenant->docker_status === 'running' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
+                                    <span class="text-xs font-bold text-[#121316]">Application PMS</span>
+                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold {{ $tenant->docker_status === 'running' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-[#52525B]' }}">
                                         {{ $tenant->docker_status === 'running' ? 'En ligne' : 'Arrêté' }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Hébergement, réservations, caisse et restauration.</p>
+                                <p class="text-[11px] text-[#52525B] mt-1">Hébergement, réservations, caisse et restauration.</p>
                             </div>
                             @if($tenant->appUrl())
                                 <a href="{{ $tenant->appUrl() }}" target="_blank"
-                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm">
+                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-[#121316] px-3 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition">
                                     <span>Ouvrir l'application</span>
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                 </a>
@@ -538,11 +538,11 @@
                         </div>
 
                         <!-- Contrôle de Gestion & GRC -->
-                        <div class="rounded-xl border p-4 flex flex-col justify-between gap-3 {{ $tenant->hasGrc() ? 'border-teal-200 bg-teal-50/30' : 'border-slate-200 bg-slate-50/20 opacity-60' }}">
+                        <div class="rounded-xl border p-4 flex flex-col justify-between gap-3 {{ $tenant->hasGrc() ? 'border-teal-200 bg-teal-50/30' : 'border-[#E4E4E7] bg-[#FAFAFA]/20 opacity-60' }}">
                             <div>
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-xs font-bold text-slate-800">Wetchah_GRC</span>
+                                        <span class="text-xs font-bold text-[#121316]">Wetchah_GRC</span>
                                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 uppercase">Module 4</span>
                                     </div>
                                     @if($tenant->hasGrc())
@@ -550,14 +550,14 @@
                                             Actif (:{{ $tenant->resolvedGrcPort() }})
                                         </span>
                                     @else
-                                        <span class="text-[9px] text-slate-400 font-semibold">Non activé</span>
+                                        <span class="text-[9px] text-[#71717A] font-semibold">Non activé</span>
                                     @endif
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Gouvernance, risques 5x5, conformité, audits et contrôle de gestion.</p>
+                                <p class="text-[11px] text-[#52525B] mt-1">Gouvernance, risques 5x5, conformité, audits et contrôle de gestion.</p>
                             </div>
                             @if($tenant->hasGrc())
                                 <a href="{{ $tenant->grcUrl() }}" target="_blank"
-                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 transition shadow-sm">
+                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white hover:bg-teal-700 transition">
                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                                     </svg>
@@ -566,7 +566,7 @@
                                 </a>
                             @else
                                 <a href="{{ route('tech.establishments.show', ['tenant' => $tenant, 'section' => 'modules']) }}"
-                                   class="inline-flex items-center justify-center gap-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+                                   class="inline-flex items-center justify-center gap-1 w-full rounded-lg border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#FAFAFA] transition">
                                     <span>Activer le module GRC →</span>
                                 </a>
                             @endif
@@ -576,11 +576,11 @@
                         @php
                             $isWebActive = in_array('website', $tenant->modules ?? [], true);
                         @endphp
-                        <div class="rounded-xl border p-4 flex flex-col justify-between gap-3 {{ $isWebActive ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200 bg-slate-50/20 opacity-60' }}">
+                        <div class="rounded-xl border p-4 flex flex-col justify-between gap-3 {{ $isWebActive ? 'border-rose-200 bg-rose-50/30' : 'border-[#E4E4E7] bg-[#FAFAFA]/20 opacity-60' }}">
                             <div>
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-xs font-bold text-slate-800">Site Web Vitrine</span>
+                                        <span class="text-xs font-bold text-[#121316]">Site Web Vitrine</span>
                                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 uppercase">Module 3</span>
                                     </div>
                                     @if($isWebActive)
@@ -588,20 +588,20 @@
                                             Actif
                                         </span>
                                     @else
-                                        <span class="text-[9px] text-slate-400 font-semibold">Non activé</span>
+                                        <span class="text-[9px] text-[#71717A] font-semibold">Non activé</span>
                                     @endif
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">Site vitrine public, catalogue et réservations en ligne.</p>
+                                <p class="text-[11px] text-[#52525B] mt-1">Site vitrine public, catalogue et réservations en ligne.</p>
                             </div>
                             @if($isWebActive && $tenant->websiteUrl())
                                 <a href="{{ $tenant->websiteUrl() }}" target="_blank"
-                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 transition shadow-sm">
+                                   class="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 transition">
                                     <span>Ouvrir le Site Web</span>
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                 </a>
                             @else
                                 <a href="{{ route('tech.establishments.show', ['tenant' => $tenant, 'section' => 'modules']) }}"
-                                   class="inline-flex items-center justify-center gap-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+                                   class="inline-flex items-center justify-center gap-1 w-full rounded-lg border border-[#D4D4D8] bg-white px-3 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#FAFAFA] transition">
                                     <span>Activer le module Web →</span>
                                 </a>
                             @endif
@@ -610,77 +610,77 @@
                 </div>
 
                 <!-- Info Summary -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-100">
-                        <h3 class="text-sm font-bold text-slate-800">Informations générales</h3>
+                <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                    <div class="px-6 py-4 border-b border-[#E4E4E7]">
+                        <h3 class="text-sm font-bold text-[#121316]">Informations générales</h3>
                     </div>
                     <div class="p-6">
                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nom</dt>
-                                <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->name }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Nom</dt>
+                                <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->name }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Slug</dt>
-                                <dd class="mt-1 font-mono text-slate-600">{{ $tenant->slug }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Slug</dt>
+                                <dd class="mt-1 font-mono text-[#52525B]">{{ $tenant->slug }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pays</dt>
-                                <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->settings['country'] ?? 'N/A' }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Pays</dt>
+                                <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->settings['country'] ?? 'N/A' }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Adresse</dt>
-                                <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->address ?? 'N/A' }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Adresse</dt>
+                                <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->address ?? 'N/A' }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Téléphone</dt>
-                                <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->phone ?? 'N/A' }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Téléphone</dt>
+                                <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->phone ?? 'N/A' }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email</dt>
-                                <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->email ?? 'N/A' }}</dd>
+                                <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Email</dt>
+                                <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->email ?? 'N/A' }}</dd>
                             </div>
                         </dl>
                     </div>
                 </div>
 
                 <!-- Propriétaire (owner / compte business) -->
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mt-6">
-                    <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-                        <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden mt-6">
+                    <div class="px-6 py-4 border-b border-[#E4E4E7] flex items-center gap-2">
+                        <svg class="h-4 w-4 text-[#71717A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                         </svg>
-                        <h3 class="text-sm font-bold text-slate-800">Propriétaire (compte business)</h3>
+                        <h3 class="text-sm font-bold text-[#121316]">Propriétaire (compte business)</h3>
                     </div>
                     @if($tenant->owner)
                         <div class="p-6">
                             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nom</dt>
-                                    <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->owner->name }}</dd>
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Nom</dt>
+                                    <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->owner->name }}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Entreprise</dt>
-                                    <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->owner->company_name ?? 'N/A' }}</dd>
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Entreprise</dt>
+                                    <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->owner->company_name ?? 'N/A' }}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Email</dt>
-                                    <dd class="mt-1 font-semibold text-slate-800">
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Email</dt>
+                                    <dd class="mt-1 font-semibold text-[#121316]">
                                         @if($tenant->owner->email)
-                                            <a href="mailto:{{ $tenant->owner->email }}" class="text-indigo-600 hover:text-indigo-800 hover:underline">{{ $tenant->owner->email }}</a>
+                                            <a href="mailto:{{ $tenant->owner->email }}" class="text-[#7122FA] hover:text-indigo-800 hover:underline">{{ $tenant->owner->email }}</a>
                                         @else N/A @endif
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Téléphone</dt>
-                                    <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->owner->phone ?? 'N/A' }}</dd>
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Téléphone</dt>
+                                    <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->owner->phone ?? 'N/A' }}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nationalité</dt>
-                                    <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->owner->nationality ?? 'N/A' }}</dd>
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Nationalité</dt>
+                                    <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->owner->nationality ?? 'N/A' }}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Statut du compte</dt>
+                                    <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Statut du compte</dt>
                                     <dd class="mt-1">
                                         <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold border {{ $tenant->owner->is_active ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200' }}">
                                             <span class="h-1.5 w-1.5 rounded-full {{ $tenant->owner->is_active ? 'bg-green-500' : 'bg-red-500' }}"></span>
@@ -690,78 +690,78 @@
                                 </div>
                                 @if($tenant->owner->last_login_at)
                                     <div>
-                                        <dt class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Dernière connexion</dt>
-                                        <dd class="mt-1 font-semibold text-slate-800">{{ $tenant->owner->last_login_at->format('d/m/Y à H:i') }}</dd>
+                                        <dt class="text-[10px] font-bold text-[#71717A] uppercase tracking-wider">Dernière connexion</dt>
+                                        <dd class="mt-1 font-semibold text-[#121316]">{{ $tenant->owner->last_login_at->format('d/m/Y à H:i') }}</dd>
                                     </div>
                                 @endif
                             </dl>
                         </div>
                     @else
-                        <div class="p-6 text-sm text-slate-400 italic">Aucun propriétaire rattaché à cet établissement.</div>
+                        <div class="p-6 text-sm text-[#71717A] italic">Aucun propriétaire rattaché à cet établissement.</div>
                     @endif
                 </div>
 
             {{-- ==================== INFORMATIONS ==================== --}}
             @elseif($section === 'info')
                 <div class="mb-6">
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Informations de l'Établissement</h2>
-                    <p class="text-xs text-slate-500 mt-1">Modifier le nom, l'adresse et les coordonnées</p>
+                    <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Informations de l'Établissement</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Modifier le nom, l'adresse et les coordonnées</p>
                 </div>
 
-                <form action="{{ route('tech.establishments.update', $tenant) }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <form action="{{ route('tech.establishments.update', $tenant) }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
                     @csrf
                     <div class="p-6 space-y-5">
                         <!-- Logo -->
                         <div x-data="{ logoPreview: '{{ !empty($tenant->settings['logo']) ? asset('storage/' . $tenant->settings['logo']) : '' }}' }">
-                            <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">Logo</label>
+                            <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-2">Logo</label>
                             <div class="flex items-center gap-5">
                                 <div class="h-16 w-24 bg-slate-950 border border-slate-700 rounded-lg flex items-center justify-center overflow-hidden">
                                     <template x-if="logoPreview"><img :src="logoPreview" class="h-14 object-contain"></template>
                                     <template x-if="!logoPreview">
-                                        <svg class="h-6 w-6 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+                                        <svg class="h-6 w-6 text-[#52525B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
                                     </template>
                                 </div>
-                                <input type="file" name="logo" accept="image/*" @change="logoPreview = URL.createObjectURL($event.target.files[0])" class="text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700">
+                                <input type="file" name="logo" accept="image/*" @change="logoPreview = URL.createObjectURL($event.target.files[0])" class="text-xs text-[#52525B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F4EEFF] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#7122FA]">
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Nom <span class="text-red-400">*</span></label>
-                                <input type="text" name="name" value="{{ old('name', $tenant->name) }}" required class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Nom <span class="text-red-400">*</span></label>
+                                <input type="text" name="name" value="{{ old('name', $tenant->name) }}" required class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Slug <span class="text-red-400">*</span></label>
-                                <input type="text" name="slug" value="{{ old('slug', $tenant->slug) }}" required class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 font-mono outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Slug <span class="text-red-400">*</span></label>
+                                <input type="text" name="slug" value="{{ old('slug', $tenant->slug) }}" required class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 font-mono outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Pays</label>
-                                <input type="text" name="country" value="{{ old('country', $tenant->settings['country'] ?? 'Cameroun') }}" class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Pays</label>
+                                <input type="text" name="country" value="{{ old('country', $tenant->settings['country'] ?? 'Cameroun') }}" class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Devise <span class="text-red-400">*</span></label>
-                                <input type="text" name="currency" value="{{ old('currency', $tenant->currency) }}" required maxlength="3" class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 font-mono uppercase outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Devise <span class="text-red-400">*</span></label>
+                                <input type="text" name="currency" value="{{ old('currency', $tenant->currency) }}" required maxlength="3" class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 font-mono uppercase outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Adresse</label>
-                            <input type="text" name="address" value="{{ old('address', $tenant->address) }}" class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                            <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Adresse</label>
+                            <input type="text" name="address" value="{{ old('address', $tenant->address) }}" class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Téléphone</label>
-                                <input type="text" name="phone" value="{{ old('phone', $tenant->phone) }}" class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Téléphone</label>
+                                <input type="text" name="phone" value="{{ old('phone', $tenant->phone) }}" class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">Email</label>
-                                <input type="email" name="email" value="{{ old('email', $tenant->email) }}" class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Email</label>
+                                <input type="email" name="email" value="{{ old('email', $tenant->email) }}" class="mt-1.5 block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                             </div>
                         </div>
                     </div>
-                    <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-end">
-                        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm">
+                    <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex justify-end">
+                        <button type="submit" class="rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition">
                             Enregistrer les modifications
                         </button>
                     </div>
@@ -779,11 +779,11 @@
             @elseif($section === 'users')
                 <div class="mb-6 flex flex-wrap items-baseline justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Utilisateurs</h2>
-                        <p class="text-xs text-slate-500 mt-1">{{ $tenantUsers->count() }} utilisateur(s) rattaché(s) à {{ $tenant->name }}</p>
+                        <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Utilisateurs</h2>
+                        <p class="text-xs text-[#52525B] mt-1">{{ $tenantUsers->count() }} utilisateur(s) rattaché(s) à {{ $tenant->name }}</p>
                     </div>
                     <a href="{{ route('tech.establishments.permissions', ['tenant' => $tenant, 'onglet' => 'administrateurs']) }}"
-                       class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-slate-900 transition">
+                       class="inline-flex items-center gap-2 rounded-lg bg-[#121316] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#121316] transition">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                         </svg>
@@ -794,7 +794,7 @@
                 {{-- La console ne crée plus de comptes dans la base de
                      l'établissement : l'administrateur — son service
                      informatique — les crée dans l'application. --}}
-                <div class="mb-5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs leading-relaxed text-indigo-900">
+                <div class="mb-5 rounded-lg border border-[#E5D4FF] bg-[#F4EEFF] px-4 py-3 text-xs leading-relaxed text-indigo-900">
                     <p class="font-semibold">Les comptes du personnel se gèrent dans l'application de l'établissement.</p>
                     <p class="mt-1">
                         Son administrateur — le service informatique de l'hôtel — crée, modifie et désactive les comptes,
@@ -807,9 +807,9 @@
                     {{-- Barre de filtre par département --}}
                     @if(isset($tenantDepartments) && $tenantDepartments->isNotEmpty())
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mr-1">Filtrer par département :</span>
+                            <span class="text-[10px] font-bold tracking-wider text-[#71717A] uppercase mr-1">Filtrer par département :</span>
                             <button type="button" @click="selectedDept = 'all'"
-                                    :class="selectedDept === 'all' ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-600' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
+                                    :class="selectedDept === 'all' ? 'bg-[#121316] text-white ring-1 ring-indigo-600' : 'bg-white text-[#52525B] border border-[#E4E4E7] hover:bg-[#FAFAFA]'"
                                     class="rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer">
                                 Tous ({{ $tenantUsers->count() }})
                             </button>
@@ -818,7 +818,7 @@
                                     $countInDept = $tenantUsers->where('department_id', $dept->id)->count();
                                 @endphp
                                 <button type="button" @click="selectedDept = '{{ $dept->id }}'"
-                                        :class="selectedDept === '{{ $dept->id }}' ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-600' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
+                                        :class="selectedDept === '{{ $dept->id }}' ? 'bg-[#121316] text-white ring-1 ring-indigo-600' : 'bg-white text-[#52525B] border border-[#E4E4E7] hover:bg-[#FAFAFA]'"
                                         class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer">
                                     <i data-lucide="{{ $dept->icon ?? 'briefcase' }}" class="h-3.5 w-3.5"></i>
                                     <span>{{ $dept->name }}</span>
@@ -828,37 +828,37 @@
                         </div>
                     @endif
 
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 border-b border-slate-200">
+                            <thead class="bg-[#FAFAFA] border-b border-[#E4E4E7]">
                                 <tr>
-                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Nom</th>
-                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Email</th>
-                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Département</th>
-                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Accès</th>
-                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Statut</th>
+                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Nom</th>
+                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Email</th>
+                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Département</th>
+                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Accès</th>
+                                    <th class="px-5 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase">Statut</th>
                                     <th class="px-5 py-3"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
+                            <tbody class="divide-y divide-[#E4E4E7]">
                                 @forelse($tenantUsers as $user)
-                                    <tr class="hover:bg-slate-50 transition" x-show="selectedDept === 'all' || selectedDept === '{{ $user->department_id ?? '' }}'">
+                                    <tr class="hover:bg-[#FAFAFA] transition" x-show="selectedDept === 'all' || selectedDept === '{{ $user->department_id ?? '' }}'">
                                         <td class="px-5 py-3">
                                             <a href="{{ route('tech.establishments.users.show', ['tenant' => $tenant, 'user' => $user->id]) }}"
-                                               class="font-semibold text-slate-800 hover:text-indigo-600 hover:underline">
+                                               class="font-semibold text-[#121316] hover:text-[#7122FA] hover:underline">
                                                 {{ $user->name }}
                                             </a>
                                         </td>
-                                        <td class="px-5 py-3 text-slate-600 font-mono">{{ $user->email }}</td>
+                                        <td class="px-5 py-3 text-[#52525B] font-mono">{{ $user->email }}</td>
                                         <td class="px-5 py-3">
                                             @if(!empty($user->department_name))
-                                                <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-slate-50 border border-slate-200 text-slate-700">
-                                                    <i data-lucide="{{ $user->department_icon ?? 'briefcase' }}" class="h-3.5 w-3.5 text-indigo-600"></i>
+                                                <span class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold bg-[#FAFAFA] border border-[#E4E4E7] text-slate-700">
+                                                    <i data-lucide="{{ $user->department_icon ?? 'briefcase' }}" class="h-3.5 w-3.5 text-[#7122FA]"></i>
                                                     <span>{{ $user->department_name }}</span>
-                                                    <span class="text-[9px] font-mono px-1 py-0.2 bg-slate-200/70 text-slate-600 rounded">{{ $user->department_code ?? '' }}</span>
+                                                    <span class="text-[9px] font-mono px-1 py-0.2 bg-slate-200/70 text-[#52525B] rounded">{{ $user->department_code ?? '' }}</span>
                                                 </span>
                                             @else
-                                                <span class="text-slate-400 text-xs italic">Non affecté</span>
+                                                <span class="text-[#71717A] text-xs italic">Non affecté</span>
                                             @endif
                                         </td>
                                         <td class="px-5 py-3">
@@ -866,13 +866,13 @@
                                                 {{-- Les affectations font foi ; la colonne héritée
                                                      ne compte que pour un compte qui n'en a pas. --}}
                                                 @if(empty($user->roles) && $user->role)
-                                                    <span class="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                                                    <span class="inline-flex items-center rounded-full bg-[#F4EEFF] border border-[#E5D4FF] px-2 py-0.5 text-[10px] font-bold text-[#7122FA]">
                                                         {{ $user->role }}
                                                     </span>
                                                 @endif
                                                 @foreach($user->roles ?? [] as $r)
                                                     <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium
-                                                        {{ $r['level'] === 'read' ? 'border-slate-200 bg-slate-50 text-slate-600' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}"
+                                                        {{ $r['level'] === 'read' ? 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B]' : 'border-emerald-200 bg-emerald-50 text-emerald-700' }}"
                                                         title="{{ $r['module'] }} — {{ $r['level'] === 'read' ? 'lecture seule' : 'lecture/écriture' }}">
                                                         {{ $r['name'] }}
                                                         <span class="opacity-60">{{ $r['level'] === 'read' ? 'L' : 'L/É' }}</span>
@@ -888,12 +888,12 @@
                                         </td>
                                         <td class="px-5 py-3 text-right">
                                             <a href="{{ route('tech.establishments.users.show', ['tenant' => $tenant, 'user' => $user->id]) }}"
-                                               class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Fiche &rarr;</a>
+                                               class="text-xs font-semibold text-[#7122FA] hover:text-indigo-800 hover:underline">Fiche &rarr;</a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">
+                                        <td colspan="6" class="px-5 py-8 text-center text-sm text-[#71717A]">
                                             Aucun utilisateur rattaché à cet établissement.
                                         </td>
                                     </tr>
@@ -907,11 +907,11 @@
             {{-- ==================== THÈME ==================== --}}
             @elseif($section === 'theme')
                 <div class="mb-6">
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Thème & Couleurs</h2>
-                    <p class="text-xs text-slate-500 mt-1">Personnalisez l'apparence de l'interface de {{ $tenant->name }}</p>
+                    <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Thème & Couleurs</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Personnalisez l'apparence de l'interface de {{ $tenant->name }}</p>
                 </div>
 
-                <form action="{{ route('tech.establishments.update', $tenant) }}" method="POST" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" x-data="{
+                <form action="{{ route('tech.establishments.update', $tenant) }}" method="POST" class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden" x-data="{
                     p: '{{ $tenant->settings['theme']['primary'] ?? '#391F0E' }}',
                     s: '{{ $tenant->settings['theme']['secondary'] ?? '#CCAB87' }}',
                     a: '{{ $tenant->settings['theme']['accent'] ?? '#EED4A3' }}',
@@ -928,10 +928,10 @@
 
                     <div class="p-6 space-y-6">
                         <!-- Live Preview -->
-                        <div class="rounded-xl border border-slate-200 overflow-hidden">
-                            <div class="px-4 py-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase bg-slate-50 border-b border-slate-200">Aperçu en temps réel</div>
+                        <div class="rounded-xl border border-[#E4E4E7] overflow-hidden">
+                            <div class="px-4 py-3 text-[10px] font-bold tracking-wider text-[#71717A] uppercase bg-[#FAFAFA] border-b border-[#E4E4E7]">Aperçu en temps réel</div>
                             <div class="p-4 flex items-center gap-4">
-                                <div class="rounded-lg overflow-hidden shadow-md border border-slate-200 w-52 shrink-0">
+                                <div class="rounded-lg overflow-hidden border border-[#E4E4E7] w-52 shrink-0">
                                     <div class="h-12 flex items-center justify-center" :style="'background-color:' + p">
                                         <span class="text-[10px] font-bold tracking-widest uppercase" :style="'color:' + td">{{ $tenant->name }}</span>
                                     </div>
@@ -939,7 +939,7 @@
                                         <span class="text-[9px] font-semibold" :style="'color:' + tl">Navigation</span>
                                     </div>
                                     <div class="h-12 bg-white flex items-center justify-center">
-                                        <span class="text-[9px] text-slate-400">Contenu principal</span>
+                                        <span class="text-[9px] text-[#71717A]">Contenu principal</span>
                                     </div>
                                 </div>
                             </div>
@@ -948,62 +948,62 @@
                         <!-- Color Pickers -->
                         <div class="grid grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Couleur Primaire</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Couleur Primaire</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="p" class="h-8 w-8 rounded-lg cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[primary]" x-model="p" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none focus:border-indigo-500 uppercase">
+                                    <input type="color" x-model="p" class="h-8 w-8 rounded-lg cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[primary]" x-model="p" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none focus:border-[#7122FA] uppercase">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Couleur Secondaire</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Couleur Secondaire</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="s" class="h-8 w-8 rounded-lg cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[secondary]" x-model="s" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none focus:border-indigo-500 uppercase">
+                                    <input type="color" x-model="s" class="h-8 w-8 rounded-lg cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[secondary]" x-model="s" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none focus:border-[#7122FA] uppercase">
                                 </div>
                             </div>
                         </div>
                         <div class="grid grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Accent</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Accent</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="a" class="h-7 w-7 rounded cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[accent]" x-model="a" class="block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
+                                    <input type="color" x-model="a" class="h-7 w-7 rounded cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[accent]" x-model="a" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Fond Sombre</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Fond Sombre</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="d" class="h-7 w-7 rounded cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[dark]" x-model="d" class="block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
+                                    <input type="color" x-model="d" class="h-7 w-7 rounded cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[dark]" x-model="d" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Surface Sombre</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Surface Sombre</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="sd" class="h-7 w-7 rounded cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[surface_dark]" x-model="sd" class="block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
+                                    <input type="color" x-model="sd" class="h-7 w-7 rounded cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[surface_dark]" x-model="sd" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-2 py-1.5 text-[11px] text-slate-700 font-mono outline-none uppercase">
                                 </div>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Texte sur Fond Clair</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Texte sur Fond Clair</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="tl" class="h-8 w-8 rounded-lg cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[text_on_light]" x-model="tl" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none uppercase">
+                                    <input type="color" x-model="tl" class="h-8 w-8 rounded-lg cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[text_on_light]" x-model="tl" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none uppercase">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1.5 font-semibold">Texte sur Fond Sombre</label>
+                                <label class="block text-[10px] text-[#71717A] mb-1.5 font-semibold">Texte sur Fond Sombre</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="color" x-model="td" class="h-8 w-8 rounded-lg cursor-pointer border border-slate-200 shrink-0">
-                                    <input type="text" name="theme[text_on_dark]" x-model="td" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none uppercase">
+                                    <input type="color" x-model="td" class="h-8 w-8 rounded-lg cursor-pointer border border-[#E4E4E7] shrink-0">
+                                    <input type="text" name="theme[text_on_dark]" x-model="td" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700 font-mono outline-none uppercase">
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex justify-end">
-                        <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm">
+                    <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex justify-end">
+                        <button type="submit" class="rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition">
                             Enregistrer le thème
                         </button>
                     </div>
@@ -1020,7 +1020,7 @@
                             'icon' => 'chart-column',
                             'dept' => 'Direction Générale',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'ledger'       => [
                             'label' => 'Comptabilité avancée (SYSCOHADA)',
@@ -1028,7 +1028,7 @@
                             'icon' => 'book-open',
                             'dept' => 'Comptabilité & Finance',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'restaurant'   => [
                             'label' => 'Restauration (F&B)',
@@ -1036,7 +1036,7 @@
                             'icon' => 'utensils',
                             'dept' => 'Restauration (F&B)',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'housekeeping' => [
                             'label' => 'Housekeeping & Entretien',
@@ -1044,7 +1044,7 @@
                             'icon' => 'brush-cleaning',
                             'dept' => 'Hébergement / Housekeeping',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'technique'    => [
                             'label' => 'Technique & Maintenance',
@@ -1052,7 +1052,7 @@
                             'icon' => 'wrench',
                             'dept' => 'Technique / Maintenance',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'shop'         => [
                             'label' => 'Boutique & Point de Vente',
@@ -1060,7 +1060,7 @@
                             'icon' => 'store',
                             'dept' => 'Boutique & Commerce',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'grc'          => [
                             'label' => 'Plateforme Contrôle de Gestion & GRC',
@@ -1084,7 +1084,7 @@
                             'icon' => 'plug',
                             'dept' => 'Informatique & IT',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                         'discussions'  => [
                             'label' => 'Discussions & Messagerie',
@@ -1092,7 +1092,7 @@
                             'icon' => 'message-circle',
                             'dept' => 'Transversal / Inter-départements',
                             'service' => 'Application PMS',
-                            'service_badge' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                            'service_badge' => 'bg-[#F4EEFF] text-[#7122FA] border-[#E5D4FF]',
                         ],
                     ];
                     $tenantModules = $tenant->modules ?? [];
@@ -1101,13 +1101,13 @@
 
                 <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Services & Modules Métier</h2>
-                        <p class="text-xs text-slate-500 mt-1">
+                        <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Services & Modules Métier</h2>
+                        <p class="text-xs text-[#52525B] mt-1">
                             Cartographie des services d'infrastructure déployés et des modules métier activés pour {{ $tenant->name }}.
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F4EEFF] border border-[#E5D4FF] text-[#7122FA]">
                             <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span>3 Services &bull; 9 Départements</span>
                         </span>
@@ -1117,37 +1117,37 @@
                 {{-- ==================== BLOC 1 : SERVICES D'INFRASTRUCTURE DÉPLOYÉS ==================== --}}
                 <div class="mb-8">
                     <div class="mb-3 flex items-center gap-2">
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">1. Services d'infrastructure déployés</span>
-                        <span class="text-[10px] text-slate-400 font-normal">(Conteneurs applicatifs autonomes hébergeant les modules métier)</span>
+                        <span class="text-[11px] font-bold text-[#71717A] uppercase tracking-wider">1. Services d'infrastructure déployés</span>
+                        <span class="text-[10px] text-[#71717A] font-normal">(Conteneurs applicatifs autonomes hébergeant les modules métier)</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {{-- Service 1 : Application PMS (Cœur) --}}
-                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
-                            <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 relative overflow-hidden flex flex-col justify-between">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-[#7122FA]/5 rounded-full blur-2xl pointer-events-none"></div>
                             <div>
                                 <div class="flex items-start justify-between gap-3 mb-3">
-                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F4EEFF] border border-[#E5D4FF] text-[#7122FA]">
                                         <i data-lucide="server" class="h-5 w-5"></i>
                                     </div>
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->docker_status === 'running' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->docker_status === 'running' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#F3F4F6] text-[#52525B] border border-[#E4E4E7]' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $tenant->docker_status === 'running' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
                                         {{ $tenant->docker_status === 'running' ? 'Actif' : 'Inactif' }}
                                     </span>
                                 </div>
-                                <h3 class="text-sm font-bold text-slate-800">Application PMS</h3>
-                                <p class="text-[10px] text-indigo-600 font-semibold mb-2">Service Cœur d'Exploitation</p>
-                                <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                                <h3 class="text-sm font-bold text-[#121316]">Application PMS</h3>
+                                <p class="text-[10px] text-[#7122FA] font-semibold mb-2">Service Cœur d'Exploitation</p>
+                                <p class="text-xs text-[#52525B] leading-relaxed mb-4">
                                     Moteur opérationnel de l'établissement : hébergement, réservations, caisses, comptabilité et modules métier.
                                 </p>
                             </div>
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <div class="font-mono text-[10px] text-slate-400">
+                            <div class="pt-3 border-t border-[#E4E4E7] flex items-center justify-between">
+                                <div class="font-mono text-[10px] text-[#71717A]">
                                     Port <span class="font-bold text-slate-700">:{{ $tenant->app_port }}</span>
                                 </div>
                                 @if($tenant->appUrl())
                                     <a href="{{ $tenant->appUrl() }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline">
+                                       class="inline-flex items-center gap-1.5 text-xs font-bold text-[#7122FA] hover:text-indigo-800 hover:underline">
                                         <span>Accéder au PMS</span>
                                         <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                                     </a>
@@ -1156,26 +1156,26 @@
                         </div>
 
                         {{-- Service 2 : Site Web Vitrine & Réservation --}}
-                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 relative overflow-hidden flex flex-col justify-between">
                             <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full blur-2xl pointer-events-none"></div>
                             <div>
                                 <div class="flex items-start justify-between gap-3 mb-3">
                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 border border-rose-100 text-rose-600">
                                         <i data-lucide="globe" class="h-5 w-5"></i>
                                     </div>
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->docker_web_container ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->docker_web_container ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#F3F4F6] text-[#52525B] border border-[#E4E4E7]' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $tenant->docker_web_container ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
                                         {{ $tenant->docker_web_container ? 'Déployé' : 'Non activé' }}
                                     </span>
                                 </div>
-                                <h3 class="text-sm font-bold text-slate-800">Site Web Vitrine</h3>
+                                <h3 class="text-sm font-bold text-[#121316]">Site Web Vitrine</h3>
                                 <p class="text-[10px] text-rose-600 font-semibold mb-2">Service Web Public (SvelteKit)</p>
-                                <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                                <p class="text-xs text-[#52525B] leading-relaxed mb-4">
                                     Présentation de l'hôtel, catalogue interactif des chambres, réservation directe et CMS de contenu.
                                 </p>
                             </div>
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <div class="font-mono text-[10px] text-slate-400">
+                            <div class="pt-3 border-t border-[#E4E4E7] flex items-center justify-between">
+                                <div class="font-mono text-[10px] text-[#71717A]">
                                     Port <span class="font-bold text-slate-700">:{{ $tenant->web_port ?? ($tenant->app_port + 1000) }}</span>
                                 </div>
                                 @if($tenant->websiteUrl())
@@ -1185,32 +1185,32 @@
                                         <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                                     </a>
                                 @else
-                                    <span class="text-[10px] text-slate-400 italic">Activer le module ci-dessous</span>
+                                    <span class="text-[10px] text-[#71717A] italic">Activer le module ci-dessous</span>
                                 @endif
                             </div>
                         </div>
 
                         {{-- Service 3 : Plateforme Contrôle de Gestion & GRC --}}
-                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+                        <div class="rounded-xl border border-[#E4E4E7] bg-white p-5 relative overflow-hidden flex flex-col justify-between">
                             <div class="absolute top-0 right-0 w-24 h-24 bg-teal-500/5 rounded-full blur-2xl pointer-events-none"></div>
                             <div>
                                 <div class="flex items-start justify-between gap-3 mb-3">
                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 border border-teal-100 text-teal-600">
                                         <i data-lucide="shield-check" class="h-5 w-5"></i>
                                     </div>
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->hasGrc() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold {{ $tenant->hasGrc() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#F3F4F6] text-[#52525B] border border-[#E4E4E7]' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $tenant->hasGrc() ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
                                         {{ $tenant->hasGrc() ? 'Déployé' : 'Non activé' }}
                                     </span>
                                 </div>
-                                <h3 class="text-sm font-bold text-slate-800">Wetchah_GRC</h3>
+                                <h3 class="text-sm font-bold text-[#121316]">Wetchah_GRC</h3>
                                 <p class="text-[10px] text-teal-600 font-semibold mb-2">Service Contrôle de Gestion & Audit</p>
-                                <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                                <p class="text-xs text-[#52525B] leading-relaxed mb-4">
                                     Plateforme dédiée aux contrôleurs : cartographie des risques 5x5, audits internes, conformité et alertes.
                                 </p>
                             </div>
-                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                                <div class="font-mono text-[10px] text-slate-400">
+                            <div class="pt-3 border-t border-[#E4E4E7] flex items-center justify-between">
+                                <div class="font-mono text-[10px] text-[#71717A]">
                                     Port <span class="font-bold text-slate-700">:{{ $tenant->resolvedGrcPort() }}</span>
                                 </div>
                                 @if($tenant->hasGrc())
@@ -1220,7 +1220,7 @@
                                         <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                                     </a>
                                 @else
-                                    <span class="text-[10px] text-slate-400 italic">Activer le module ci-dessous</span>
+                                    <span class="text-[10px] text-[#71717A] italic">Activer le module ci-dessous</span>
                                 @endif
                             </div>
                         </div>
@@ -1231,23 +1231,23 @@
                 <div>
                     <div class="mb-3 flex items-center justify-between">
                         <div>
-                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">2. Activation des modules métier</span>
-                            <p class="text-xs text-slate-500">Chaque module est rattaché à son département de référence et hébergé sur son service respectif.</p>
+                            <span class="text-[11px] font-bold text-[#71717A] uppercase tracking-wider">2. Activation des modules métier</span>
+                            <p class="text-xs text-[#52525B]">Chaque module est rattaché à son département de référence et hébergé sur son service respectif.</p>
                         </div>
                     </div>
 
                     {{-- Modules Cœur toujours actifs --}}
-                    <div class="mb-4 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+                    <div class="mb-4 rounded-xl border border-[#E5D4FF] bg-[#F4EEFF]/50 p-4">
                         <div class="flex items-center gap-2 text-xs font-bold text-indigo-900 mb-1">
-                            <i data-lucide="check-circle-2" class="h-4 w-4 text-indigo-600"></i>
+                            <i data-lucide="check-circle-2" class="h-4 w-4 text-[#7122FA]"></i>
                             <span>Modules Cœur (Toujours actifs sur le Service PMS) :</span>
                         </div>
-                        <p class="text-[11px] text-indigo-700/80">
+                        <p class="text-[11px] text-[#7122FA]/80">
                             Chambres & Hébergement &bull; Réservations & Séjours &bull; Fichier Clients & CRM &bull; Gestion des Utilisateurs & Rôles &bull; Paramètres généraux
                         </p>
                     </div>
 
-                    <form action="{{ route('tech.establishments.modules', $tenant) }}" method="POST" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+                    <form action="{{ route('tech.establishments.modules', $tenant) }}" method="POST" class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden"
                         x-data="{
                             modules: {
                                 @foreach($moduleDefs as $key => $def)
@@ -1267,8 +1267,8 @@
                         @csrf
                         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             @foreach($moduleDefs as $key => $def)
-                                <label class="relative flex flex-col justify-between gap-3 rounded-xl border p-4 cursor-pointer select-none transition hover:bg-slate-50"
-                                       :class="modules.{{ $key }} ? 'border-indigo-600 ring-2 ring-indigo-50 bg-indigo-50/10' : 'border-slate-200'">
+                                <label class="relative flex flex-col justify-between gap-3 rounded-xl border p-4 cursor-pointer select-none transition hover:bg-[#FAFAFA]"
+                                       :class="modules.{{ $key }} ? 'border-indigo-600 ring-2 ring-indigo-50 bg-[#F4EEFF]/10' : 'border-[#E4E4E7]'">
                                     <input type="checkbox" hidden
                                            x-model="modules.{{ $key }}"
                                            @if(in_array($key, ['api', 'website', 'grc'], true)) @change="toggleModuleDependency('{{ $key }}')" @endif>
@@ -1279,11 +1279,11 @@
                                     <div>
                                         <div class="flex items-start justify-between gap-2 mb-3">
                                             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition"
-                                                 :class="modules.{{ $key }} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400'">
+                                                 :class="modules.{{ $key }} ? 'bg-[#121316] text-white' : 'bg-[#F3F4F6] text-[#71717A]'">
                                                 <i data-lucide="{{ $def['icon'] }}" class="h-5 w-5"></i>
                                             </div>
                                             <div class="mt-1.5 h-5 w-9 shrink-0 rounded-full transition-colors"
-                                                 :class="modules.{{ $key }} ? 'bg-indigo-600' : 'bg-slate-200'">
+                                                 :class="modules.{{ $key }} ? 'bg-[#121316]' : 'bg-slate-200'">
                                                 <div class="h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform"
                                                      :class="modules.{{ $key }} ? 'translate-x-[18px]' : 'translate-x-0.5'"></div>
                                             </div>
@@ -1291,17 +1291,17 @@
 
                                         <div class="space-y-1">
                                             <div class="flex flex-wrap items-center gap-1.5">
-                                                <span class="text-xs font-bold text-slate-800">{{ $def['label'] }}</span>
+                                                <span class="text-xs font-bold text-[#121316]">{{ $def['label'] }}</span>
                                             </div>
                                             <div class="flex flex-wrap items-center gap-1 my-1">
                                                 <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-semibold border {{ $def['service_badge'] }}">
                                                     {{ $def['service'] }}
                                                 </span>
-                                                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-medium bg-slate-100 text-slate-600">
+                                                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-medium bg-[#F3F4F6] text-[#52525B]">
                                                     {{ $def['dept'] }}
                                                 </span>
                                             </div>
-                                            <p class="text-[10px] text-slate-500 leading-relaxed">{{ $def['desc'] }}</p>
+                                            <p class="text-[10px] text-[#52525B] leading-relaxed">{{ $def['desc'] }}</p>
                                         </div>
                                     </div>
 
@@ -1331,12 +1331,12 @@
                                 </label>
                             @endforeach
                         </div>
-                        <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <p class="text-[10px] text-slate-400 leading-relaxed">
+                        <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <p class="text-[10px] text-[#71717A] leading-relaxed">
                                 L'application recrée le conteneur applicatif (même version, base de données préservée).
                                 Activer « Site Web » ou « GRC » pour la première fois provisionne son conteneur dédié respectif.
                             </p>
-                            <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                            <button type="submit" class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                 Appliquer les modifications
                             </button>
                         </div>
@@ -1356,8 +1356,8 @@
             {{-- ==================== PARAMÈTRES (SETTINGS) ==================== --}}
             @elseif($section === 'settings')
                 <div class="mb-6">
-                    <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Paramètres</h2>
-                    <p class="text-xs text-slate-500 mt-1">Gérer les configurations et la suppression de l'établissement {{ $tenant->name }}</p>
+                    <h2 class="text-xl font-extrabold text-[#121316] tracking-tight">Paramètres</h2>
+                    <p class="text-xs text-[#52525B] mt-1">Gérer les configurations et la suppression de l'établissement {{ $tenant->name }}</p>
                 </div>
 
                 <div class="space-y-6" x-data="{
@@ -1367,32 +1367,32 @@
                     showGrcModal: false, grcUpdating: false
                 }">
                     <!-- Technical details card (read-only) -->
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="bg-slate-900 px-6 py-4 flex items-center gap-3">
-                            <div class="rounded-lg bg-indigo-600/20 p-2">
-                                <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                        <div class="bg-[#121316] px-6 py-4 flex items-center gap-3">
+                            <div class="rounded-lg bg-[#121316]/20 p-2">
+                                <svg class="h-5 w-5 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                             </div>
                             <div>
                                 <h3 class="text-sm font-bold text-white tracking-wide">Configuration de l'instance</h3>
-                                <p class="text-[10px] text-slate-400">Paramètres de base et infrastructure associée</p>
+                                <p class="text-[10px] text-[#71717A]">Paramètres de base et infrastructure associée</p>
                             </div>
                         </div>
-                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs border-b border-slate-100">
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs border-b border-[#E4E4E7]">
                             <div class="space-y-3">
                                 <div>
                                     <span class="text-slate-450 font-semibold">Identifiant système (Slug) :</span>
-                                    <span class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2">{{ $tenant->slug }}</span>
+                                    <span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2">{{ $tenant->slug }}</span>
                                 </div>
                                 <div>
                                     <span class="text-slate-450 font-semibold">Port applicatif (Hôte) :</span>
-                                    <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2 text-indigo-600 hover:text-indigo-800 hover:underline">{{ $tenant->app_port }}</a>
+                                    <a href="{{ \App\Support\PublicUrl::origin() }}:{{ $tenant->app_port }}" target="_blank" class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2 text-[#7122FA] hover:text-indigo-800 hover:underline">{{ $tenant->app_port }}</a>
                                 </div>
                                 <div>
                                     <span class="text-slate-450 font-semibold">Port PostgreSQL (Hôte) :</span>
-                                    <span class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2">{{ $tenant->db_port ?? 5432 }}</span>
+                                    <span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2">{{ $tenant->db_port ?? 5432 }}</span>
                                 </div>
                                 @if($tenant->hasGrc())
                                 <div>
@@ -1416,21 +1416,21 @@
                     </div>
 
                     <!-- Version Card -->
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100">
-                            <h3 class="text-sm font-bold text-slate-800">Version de l'application</h3>
-                            <p class="text-[10px] text-slate-500 mt-0.5">Image Docker (GHCR) figée pour cet établissement</p>
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                        <div class="px-6 py-4 border-b border-[#E4E4E7]">
+                            <h3 class="text-sm font-bold text-[#121316]">Version de l'application</h3>
+                            <p class="text-[10px] text-[#52525B] mt-0.5">Image Docker (GHCR) figée pour cet établissement</p>
                         </div>
                         <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                             <div class="text-xs">
                                 <span class="text-slate-450 font-semibold">Digest actuel :</span>
-                                <span class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2">
+                                <span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2">
                                     {{ $tenant->docker_image_tag ? \Illuminate\Support\Str::limit($tenant->docker_image_tag, 22, '…') : 'Non résolu' }}
                                 </span>
                             </div>
                             <button type="button"
                                     @click="showUpdateModal = true; loadingTags = true; fetch('{{ route('tech.establishments.versions', $tenant) }}').then(r => r.json()).then(data => { availableTags = data.tags; selectedTag = data.tags[0] ?? ''; loadingTags = false; })"
-                                    class="shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                    class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                 Vérifier les mises à jour
                             </button>
                         </div>
@@ -1438,21 +1438,21 @@
 
                     {{-- Version du site vitrine (module website uniquement) --}}
                     @if(in_array('website', $tenant->modules ?? []))
-                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                            <div class="px-6 py-4 border-b border-slate-100">
-                                <h3 class="text-sm font-bold text-slate-800">Version du site vitrine</h3>
-                                <p class="text-[10px] text-slate-500 mt-0.5">Image Docker du site public, figée pour cet établissement — mise à jour vers la dernière version publiée</p>
+                        <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                            <div class="px-6 py-4 border-b border-[#E4E4E7]">
+                                <h3 class="text-sm font-bold text-[#121316]">Version du site vitrine</h3>
+                                <p class="text-[10px] text-[#52525B] mt-0.5">Image Docker du site public, figée pour cet établissement — mise à jour vers la dernière version publiée</p>
                             </div>
                             <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                                 <div class="text-xs">
                                     <span class="text-slate-450 font-semibold">Digest actuel :</span>
-                                    <span class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2">
+                                    <span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2">
                                         {{ $tenant->web_image_tag ? \Illuminate\Support\Str::limit($tenant->web_image_tag, 22, '…') : 'Non résolu' }}
                                     </span>
                                 </div>
                                 <button type="button"
                                         @click="showWebModal = true"
-                                        class="shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                        class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                     Mettre à jour le site
                                 </button>
                             </div>
@@ -1461,21 +1461,21 @@
 
                     {{-- Version du module GRC (module grc uniquement) --}}
                     @if(in_array('grc', $tenant->modules ?? []))
-                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                            <div class="px-6 py-4 border-b border-slate-100">
-                                <h3 class="text-sm font-bold text-slate-800">Version du module GRC</h3>
-                                <p class="text-[10px] text-slate-500 mt-0.5">Image Docker du contrôle de gestion, des risques et de la conformité, figée pour cet établissement — mise à jour vers la dernière version publiée</p>
+                        <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                            <div class="px-6 py-4 border-b border-[#E4E4E7]">
+                                <h3 class="text-sm font-bold text-[#121316]">Version du module GRC</h3>
+                                <p class="text-[10px] text-[#52525B] mt-0.5">Image Docker du contrôle de gestion, des risques et de la conformité, figée pour cet établissement — mise à jour vers la dernière version publiée</p>
                             </div>
                             <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                                 <div class="text-xs">
                                     <span class="text-slate-450 font-semibold">Digest actuel :</span>
-                                    <span class="font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded ml-2">
+                                    <span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-2 py-0.5 rounded ml-2">
                                         {{ $tenant->grc_image_tag ? \Illuminate\Support\Str::limit($tenant->grc_image_tag, 22, '…') : 'Non résolu' }}
                                     </span>
                                 </div>
                                 <button type="button"
                                         @click="showGrcModal = true"
-                                        class="shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                        class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                     Mettre à jour le GRC
                                 </button>
                             </div>
@@ -1483,10 +1483,10 @@
                     @endif
 
                     {{-- Données de démonstration --}}
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100">
-                            <h3 class="text-sm font-bold text-slate-800">Données de démonstration</h3>
-                            <p class="text-[10px] text-slate-500 mt-0.5">
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
+                        <div class="px-6 py-4 border-b border-[#E4E4E7]">
+                            <h3 class="text-sm font-bold text-[#121316]">Données de démonstration</h3>
+                            <p class="text-[10px] text-[#52525B] mt-0.5">
                                 Peuple l'établissement d'environ 20 enregistrements fictifs par module actif —
                                 clients, chambres, réservations, folios, commandes, stock et charges
                             </p>
@@ -1498,7 +1498,7 @@
                                         <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
                                         <span class="font-semibold text-slate-700">Jeu de démonstration déjà présent</span>
                                     </div>
-                                    <p class="text-[10px] text-slate-500 leading-relaxed max-w-lg">
+                                    <p class="text-[10px] text-[#52525B] leading-relaxed max-w-lg">
                                         Relancer l'action ne crée aucun doublon : seuls les enregistrements manquants
                                         sont ajoutés. Utile après l'activation d'un nouveau module.
                                     </p>
@@ -1528,7 +1528,7 @@
                                         @csrf
                                         <button type="submit"
                                                 :disabled="envoi"
-                                                class="shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 transition shadow-sm cursor-pointer">
+                                                class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                             <span x-show="!envoi">
                                                 {{ $demoDataInstalled ? 'Compléter le jeu' : 'Installer les données' }}
                                             </span>
@@ -1554,12 +1554,12 @@
 
                                             <span x-show="confirme" style="display:none;" class="flex items-center gap-2">
                                                 <button type="submit" :disabled="envoi"
-                                                        class="shrink-0 rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition shadow-sm cursor-pointer">
+                                                        class="shrink-0 rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition cursor-pointer">
                                                     <span x-show="!envoi">Confirmer la purge</span>
                                                     <span x-show="envoi" style="display:none;">Retrait…</span>
                                                 </button>
                                                 <button type="button" @click="confirme = false"
-                                                        class="text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">
+                                                        class="text-xs font-bold text-[#52525B] hover:text-slate-700 cursor-pointer">
                                                     Annuler
                                                 </button>
                                             </span>
@@ -1567,7 +1567,7 @@
                                     @endif
                                 </div>
                             @else
-                                <span class="shrink-0 rounded-lg bg-slate-300 px-5 py-2.5 text-xs font-bold text-slate-500 cursor-not-allowed"
+                                <span class="shrink-0 rounded-lg bg-slate-300 px-5 py-2.5 text-xs font-bold text-[#52525B] cursor-not-allowed"
                                       title="Le container de l'établissement doit être démarré">
                                     Container arrêté
                                 </span>
@@ -1577,26 +1577,26 @@
                         {{-- Le personnel de démonstration et ses accès : un compte
                              par poste, pour montrer ce que chacun voit et fait. --}}
                         @if(!empty($demoComptes))
-                            <div class="border-t border-slate-100 px-6 py-4 space-y-3">
+                            <div class="border-t border-[#E4E4E7] px-6 py-4 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <h4 class="text-xs font-bold text-slate-800">Personnel de démonstration — {{ count($demoComptes) }} comptes</h4>
-                                        <p class="text-[10px] text-slate-500 mt-1 leading-relaxed max-w-lg">
+                                        <h4 class="text-xs font-bold text-[#121316]">Personnel de démonstration — {{ count($demoComptes) }} comptes</h4>
+                                        <p class="text-[10px] text-[#52525B] mt-1 leading-relaxed max-w-lg">
                                             Connexion à l'application avec l'adresse de la personne et le mot de passe commun
                                             à tous ces comptes. « Compléter le jeu » le remet sur chacun ; la purge les supprime.
                                         </p>
                                     </div>
                                     @if($demoMotDePasse)
                                         <div class="flex items-center gap-2 text-xs">
-                                            <span class="text-slate-500">Mot de passe :</span>
-                                            <code class="font-mono font-bold text-slate-800 bg-slate-100 rounded-md px-2 py-1.5 select-all">{{ $demoMotDePasse }}</code>
+                                            <span class="text-[#52525B]">Mot de passe :</span>
+                                            <code class="font-mono font-bold text-[#121316] bg-[#F3F4F6] rounded-md px-2 py-1.5 select-all">{{ $demoMotDePasse }}</code>
                                         </div>
                                     @endif
                                 </div>
 
-                                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                                <div class="overflow-x-auto rounded-lg border border-[#E4E4E7]">
                                     <table class="w-full text-left text-[11px]">
-                                        <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                                        <thead class="bg-[#FAFAFA] text-[10px] uppercase tracking-wide text-[#52525B]">
                                             <tr>
                                                 <th class="px-3 py-2">Équipe</th>
                                                 <th class="px-3 py-2">Personne</th>
@@ -1607,25 +1607,25 @@
                                         </thead>
                                         <tbody>
                                             @foreach($demoComptes as $compte)
-                                                <tr class="border-t border-slate-100 align-top">
+                                                <tr class="border-t border-[#E4E4E7] align-top">
                                                     <td class="px-3 py-2 font-semibold text-slate-700 whitespace-nowrap">{{ $compte['team'] }}</td>
-                                                    <td class="px-3 py-2 text-slate-800">
+                                                    <td class="px-3 py-2 text-[#121316]">
                                                         {{ $compte['name'] }}
                                                         @if($compte['title'])
-                                                            <span class="block text-[10px] text-slate-500">{{ $compte['title'] }}</span>
+                                                            <span class="block text-[10px] text-[#52525B]">{{ $compte['title'] }}</span>
                                                         @endif
                                                         @unless($compte['actif'])
                                                             <span class="block text-[10px] font-bold text-red-600">Désactivé</span>
                                                         @endunless
                                                     </td>
-                                                    <td class="px-3 py-2 font-mono text-slate-600 select-all whitespace-nowrap">{{ $compte['email'] }}</td>
+                                                    <td class="px-3 py-2 font-mono text-[#52525B] select-all whitespace-nowrap">{{ $compte['email'] }}</td>
                                                     <td class="px-3 py-2 text-slate-700 whitespace-nowrap">
                                                         {{ $compte['role_name'] ?? '—' }}
                                                         @if($compte['department'])
-                                                            <span class="block text-[10px] text-slate-500">{{ $compte['department'] }}</span>
+                                                            <span class="block text-[10px] text-[#52525B]">{{ $compte['department'] }}</span>
                                                         @endif
                                                     </td>
-                                                    <td class="px-3 py-2 text-slate-500 leading-relaxed">{{ $compte['acces'] ?? '—' }}</td>
+                                                    <td class="px-3 py-2 text-[#52525B] leading-relaxed">{{ $compte['acces'] ?? '—' }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -1636,7 +1636,7 @@
                     </div>
 
                     <!-- Danger Zone Card -->
-                    <div class="bg-white rounded-xl border border-red-200 shadow-sm overflow-hidden">
+                    <div class="bg-white rounded-xl border border-red-200 overflow-hidden">
                         <div class="bg-red-500/5 px-6 py-4 flex items-center gap-3 border-b border-red-100">
                             <div class="rounded-lg bg-red-100 p-2">
                                 <svg class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -1644,18 +1644,18 @@
                                 </svg>
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold text-red-850 tracking-wide font-heading">Zone de Danger</h3>
+                                <h3 class="text-sm font-bold text-red-850 tracking-wide ">Zone de Danger</h3>
                                 <p class="text-[10px] text-red-500/80">Actions irréversibles et critiques</p>
                             </div>
                         </div>
                         <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                             <div class="max-w-lg">
-                                <h4 class="text-xs font-bold text-slate-800">Supprimer cet établissement</h4>
-                                <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                                <h4 class="text-xs font-bold text-[#121316]">Supprimer cet établissement</h4>
+                                <p class="text-[11px] text-[#52525B] mt-1 leading-relaxed">
                                     Cette opération arrêtera et supprimera définitivement les conteneurs Docker (applicatif et base de données) ainsi que toutes les données associées de l'établissement. L'enregistrement système SQLite sera également supprimé.
                                 </p>
                             </div>
-                            <button @click="showDeleteModal = true" type="button" class="shrink-0 rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition shadow-sm hover:shadow-md cursor-pointer">
+                            <button @click="showDeleteModal = true" type="button" class="shrink-0 rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 transition hover:shadow-md cursor-pointer">
                                 Supprimer l'établissement
                             </button>
                         </div>
@@ -1663,7 +1663,7 @@
 
                     <!-- Alpine.js Confirmation Modal -->
                     <div x-show="showDeleteModal" 
-                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121316]/60 backdrop-blur-sm"
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0"
                          x-transition:enter-end="opacity-100"
@@ -1672,7 +1672,7 @@
                          x-transition:leave-end="opacity-0"
                          x-cloak>
                         
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-w-md w-full"
+                        <div class="bg-white rounded-2xl border border-[#E4E4E7] shadow-2xl overflow-hidden max-w-md w-full"
                              @click.away="showDeleteModal = false; confirmSlug = ''"
                              x-transition:enter="transition ease-out duration-300 transform scale-95"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -1697,26 +1697,26 @@
                                 @method('DELETE')
 
                                 <div class="p-6 space-y-4">
-                                    <p class="text-xs text-slate-600 leading-relaxed">
+                                    <p class="text-xs text-[#52525B] leading-relaxed">
                                         Êtes-vous absolument sûr ? Cette action est définitive.
-                                        Pour confirmer la suppression de <strong>{{ $tenant->name }}</strong>, veuillez saisir son identifiant unique <strong><span class="font-mono bg-slate-50 border border-slate-200 px-1 rounded">{{ $tenant->slug }}</span></strong> ci-dessous :
+                                        Pour confirmer la suppression de <strong>{{ $tenant->name }}</strong>, veuillez saisir son identifiant unique <strong><span class="font-mono bg-[#FAFAFA] border border-[#E4E4E7] px-1 rounded">{{ $tenant->slug }}</span></strong> ci-dessous :
                                     </p>
 
                                     <div>
                                         <input type="text" x-model="confirmSlug" placeholder="Ex: {{ $tenant->slug }}"
-                                               class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 font-mono outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition uppercase">
+                                               class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-700 font-mono outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition uppercase">
                                     </div>
                                 </div>
 
                                 <!-- Footer Actions -->
-                                <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                                <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex items-center justify-end gap-3">
                                     <button @click="showDeleteModal = false; confirmSlug = ''" type="button" 
-                                            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                                            class="rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] transition cursor-pointer">
                                         Annuler
                                     </button>
                                     <button type="submit" 
                                             :disabled="confirmSlug.trim().toLowerCase() !== '{{ $tenant->slug }}'"
-                                            class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm shadow-red-200">
+                                            class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-red-200">
                                         Confirmer la suppression
                                     </button>
                                 </div>
@@ -1726,7 +1726,7 @@
 
                     <!-- Update Version Modal -->
                     <div x-show="showUpdateModal"
-                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121316]/60 backdrop-blur-sm"
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0"
                          x-transition:enter-end="opacity-100"
@@ -1735,7 +1735,7 @@
                          x-transition:leave-end="opacity-0"
                          x-cloak>
 
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-w-lg w-full"
+                        <div class="bg-white rounded-2xl border border-[#E4E4E7] shadow-2xl overflow-hidden max-w-lg w-full"
                              @click.away="if (!updating) { showUpdateModal = false }"
                              x-transition:enter="transition ease-out duration-300 transform scale-95"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -1746,8 +1746,8 @@
 
                             <!-- Header -->
                             <div class="bg-slate-950 px-6 py-5 flex items-center gap-3">
-                                <div class="rounded-lg bg-indigo-500/20 p-2">
-                                    <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <div class="rounded-lg bg-[#7122FA]/20 p-2">
+                                    <svg class="h-5 w-5 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                                     </svg>
                                 </div>
@@ -1756,15 +1756,15 @@
 
                             <!-- Form (avant lancement) -->
                             <div class="p-6 space-y-4" x-show="!updating">
-                                <p class="text-xs text-slate-600 leading-relaxed">
+                                <p class="text-xs text-[#52525B] leading-relaxed">
                                     Le container applicatif sera recréé avec la nouvelle image. La base de données et son volume ne sont pas affectés. Les migrations s'exécutent automatiquement au démarrage.
                                 </p>
 
-                                <div x-show="loadingTags" class="text-xs text-slate-400 italic">Chargement des versions disponibles…</div>
+                                <div x-show="loadingTags" class="text-xs text-[#71717A] italic">Chargement des versions disponibles…</div>
 
                                 <div x-show="!loadingTags">
-                                    <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Version cible</label>
-                                    <select x-model="selectedTag" class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 font-mono outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                                    <label class="block text-[10px] font-bold tracking-wider text-[#71717A] uppercase mb-1.5">Version cible</label>
+                                    <select x-model="selectedTag" class="block w-full rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-700 font-mono outline-none focus:border-[#7122FA] focus:ring-2 focus:ring-[#7122FA]/20">
                                         <template x-for="t in availableTags" :key="t">
                                             <option :value="t" x-text="t === 'latest' ? 'latest (dernière version publiée)' : t"></option>
                                         </template>
@@ -1778,22 +1778,22 @@
                                 <div id="update-log-output" class="font-mono text-xs text-slate-300 space-y-1.5 bg-slate-950/70 rounded-lg p-5 border border-slate-850 overflow-y-auto h-64" style="word-break: break-word; overflow-wrap: break-word;"></div>
                                 <div class="mt-3 flex justify-end">
                                     <button type="button" onclick="copyLogText('update-log-output', this)"
-                                            class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+                                            class="rounded border border-slate-700 bg-[#121316] px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
                                         Copier les logs
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Footer Actions -->
-                            <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                            <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex items-center justify-end gap-3">
                                 <button @click="showUpdateModal = false" type="button" x-show="!updating"
-                                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                                        class="rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] transition cursor-pointer">
                                     Annuler
                                 </button>
                                 <button type="button" x-show="!updating"
                                         :disabled="!selectedTag"
                                         @click="updating = true; startUpdateStream(selectedTag)"
-                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm">
+                                        class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                                     Lancer la mise à jour
                                 </button>
                             </div>
@@ -1802,7 +1802,7 @@
 
                     <!-- Update Website Modal -->
                     <div x-show="showWebModal"
-                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121316]/60 backdrop-blur-sm"
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0"
                          x-transition:enter-end="opacity-100"
@@ -1811,7 +1811,7 @@
                          x-transition:leave-end="opacity-0"
                          x-cloak>
 
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-w-lg w-full"
+                        <div class="bg-white rounded-2xl border border-[#E4E4E7] shadow-2xl overflow-hidden max-w-lg w-full"
                              @click.away="if (!webUpdating) { showWebModal = false }"
                              x-transition:enter="transition ease-out duration-300 transform scale-95"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -1822,8 +1822,8 @@
 
                             <!-- Header -->
                             <div class="bg-slate-950 px-6 py-5 flex items-center gap-3">
-                                <div class="rounded-lg bg-indigo-500/20 p-2">
-                                    <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <div class="rounded-lg bg-[#7122FA]/20 p-2">
+                                    <svg class="h-5 w-5 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
                                     </svg>
                                 </div>
@@ -1832,7 +1832,7 @@
 
                             <!-- Confirmation (avant lancement) -->
                             <div class="p-6 space-y-4" x-show="!webUpdating">
-                                <p class="text-xs text-slate-600 leading-relaxed">
+                                <p class="text-xs text-[#52525B] leading-relaxed">
                                     Le container du site public sera recréé avec la dernière image publiée sur le registre (tag « latest »). Le contenu marketing et la configuration de l'établissement ne sont pas affectés. Si le site est déjà à jour, aucune action n'est effectuée.
                                 </p>
                             </div>
@@ -1842,21 +1842,21 @@
                                 <div id="web-update-log-output" class="font-mono text-xs text-slate-300 space-y-1.5 bg-slate-950/70 rounded-lg p-5 border border-slate-850 overflow-y-auto h-64" style="word-break: break-word; overflow-wrap: break-word;"></div>
                                 <div class="mt-3 flex justify-end">
                                     <button type="button" onclick="copyLogText('web-update-log-output', this)"
-                                            class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+                                            class="rounded border border-slate-700 bg-[#121316] px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
                                         Copier les logs
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Footer Actions -->
-                            <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                            <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex items-center justify-end gap-3">
                                 <button @click="showWebModal = false" type="button" x-show="!webUpdating"
-                                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                                        class="rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] transition cursor-pointer">
                                     Annuler
                                 </button>
                                 <button type="button" x-show="!webUpdating"
                                         @click="webUpdating = true; startWebsiteUpdateStream()"
-                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition cursor-pointer shadow-sm">
+                                        class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                     Lancer la mise à jour
                                 </button>
                             </div>
@@ -1865,7 +1865,7 @@
 
                     <!-- Update GRC Modal -->
                     <div x-show="showGrcModal"
-                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121316]/60 backdrop-blur-sm"
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0"
                          x-transition:enter-end="opacity-100"
@@ -1874,7 +1874,7 @@
                          x-transition:leave-end="opacity-0"
                          x-cloak>
 
-                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-w-lg w-full"
+                        <div class="bg-white rounded-2xl border border-[#E4E4E7] shadow-2xl overflow-hidden max-w-lg w-full"
                              @click.away="if (!grcUpdating) { showGrcModal = false }"
                              x-transition:enter="transition ease-out duration-300 transform scale-95"
                              x-transition:enter-start="opacity-0 scale-95"
@@ -1885,8 +1885,8 @@
 
                             <!-- Header -->
                             <div class="bg-slate-950 px-6 py-5 flex items-center gap-3">
-                                <div class="rounded-lg bg-indigo-500/20 p-2">
-                                    <svg class="h-5 w-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <div class="rounded-lg bg-[#7122FA]/20 p-2">
+                                    <svg class="h-5 w-5 text-[#A142FF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                     </svg>
                                 </div>
@@ -1895,7 +1895,7 @@
 
                             <!-- Confirmation (avant lancement) -->
                             <div class="p-6 space-y-4" x-show="!grcUpdating">
-                                <p class="text-xs text-slate-600 leading-relaxed">
+                                <p class="text-xs text-[#52525B] leading-relaxed">
                                     Le container du module GRC sera recréé avec la dernière image publiée sur le registre (tag « latest »). Les risques, missions d'audit, politiques et incidents déjà saisis sont conservés — ils vivent dans un volume distinct du container. Si le module est déjà à jour, aucune action n'est effectuée.
                                 </p>
                             </div>
@@ -1905,21 +1905,21 @@
                                 <div id="grc-update-log-output" class="font-mono text-xs text-slate-300 space-y-1.5 bg-slate-950/70 rounded-lg p-5 border border-slate-850 overflow-y-auto h-64" style="word-break: break-word; overflow-wrap: break-word;"></div>
                                 <div class="mt-3 flex justify-end">
                                     <button type="button" onclick="copyLogText('grc-update-log-output', this)"
-                                            class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+                                            class="rounded border border-slate-700 bg-[#121316] px-2.5 py-1 text-[10px] font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer">
                                         Copier les logs
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Footer Actions -->
-                            <div class="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                            <div class="bg-[#FAFAFA] px-6 py-4 border-t border-[#E4E4E7] flex items-center justify-end gap-3">
                                 <button @click="showGrcModal = false" type="button" x-show="!grcUpdating"
-                                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                                        class="rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-[#FAFAFA] transition cursor-pointer">
                                     Annuler
                                 </button>
                                 <button type="button" x-show="!grcUpdating"
                                         @click="grcUpdating = true; startGrcUpdateStream()"
-                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition cursor-pointer shadow-sm">
+                                        class="rounded-lg bg-[#121316] px-4 py-2 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
                                     Lancer la mise à jour
                                 </button>
                             </div>
@@ -1982,13 +1982,13 @@
             {{-- ==================== MODULES / SETTINGS (placeholder) ==================== --}}
             @else
                 <div class="flex flex-col items-center justify-center py-20 text-center">
-                    <div class="rounded-2xl bg-slate-100 p-6 mb-5">
+                    <div class="rounded-2xl bg-[#F3F4F6] p-6 mb-5">
                         <svg class="h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17l-5.384-3.19A.745.745 0 015.65 11.6V5.98a.75.75 0 01.416-.672l5.384-3.19a.75.75 0 01.768 0l5.384 3.19c.255.151.416.42.416.672v5.62a.745.745 0 01-.378.38l-5.384 3.19a.75.75 0 01-.768 0zM12 9.75a2.25 2.25 0 100 4.5 2.25 2.25 0 000-4.5z" />
                         </svg>
                     </div>
                     <h3 class="text-base font-bold text-slate-700">Section en cours de développement</h3>
-                    <p class="text-xs text-slate-400 mt-2 max-w-sm">Cette fonctionnalité sera disponible dans une prochaine mise à jour de la plateforme.</p>
+                    <p class="text-xs text-[#71717A] mt-2 max-w-sm">Cette fonctionnalité sera disponible dans une prochaine mise à jour de la plateforme.</p>
                 </div>
             @endif
         </main>

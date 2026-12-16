@@ -19,7 +19,7 @@
         },
     }" @keydown.escape.window="open = false" class="inline-block text-left">
     <button type="button" x-ref="btn" @click="open ? (open = false) : openMenu()"
-            class="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            class="rounded-md p-1.5 text-[#71717A] transition hover:bg-[#F3F4F6] hover:text-slate-700"
             :aria-expanded="open" aria-haspopup="true"
             aria-label="Actions pour {{ $owner->name }}">
         <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
@@ -34,12 +34,12 @@
     <div x-show="open" x-cloak x-transition.opacity.duration.100ms
          @click.outside="if (!$refs.btn.contains($event.target)) open = false"
          :style="`top: ${menuTop}px; left: ${menuLeft}px;`"
-         class="fixed z-50 w-56 origin-top-right overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+         class="fixed z-50 w-56 origin-top-right overflow-hidden rounded-lg border border-[#E4E4E7] bg-white shadow-lg"
          role="menu">
 
         <a href="{{ route('tech.owners.show', $owner) }}"
-           class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50" role="menuitem">
-            <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+           class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 transition hover:bg-[#FAFAFA]" role="menuitem">
+            <svg class="h-4 w-4 text-[#71717A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
@@ -54,8 +54,8 @@
                 data-company="{{ $owner->company_name }}"
                 data-nationality="{{ $owner->nationality }}"
                 data-action="{{ route('tech.owners.update', $owner) }}"
-                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50" role="menuitem">
-            <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#FAFAFA]" role="menuitem">
+            <svg class="h-4 w-4 text-[#71717A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
             </svg>
             Modifier
@@ -65,7 +65,7 @@
               @if($owner->is_active) onsubmit="return confirm('Désactiver le compte de {{ addslashes($owner->name) }} ? Cette personne ne pourra plus se connecter.');" @endif>
             @csrf
             <button type="submit"
-                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition hover:bg-slate-50 {{ $owner->is_active ? 'text-amber-700' : 'text-emerald-700' }}"
+                    class="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition hover:bg-[#FAFAFA] {{ $owner->is_active ? 'text-amber-700' : 'text-emerald-700' }}"
                     role="menuitem">
                 @if($owner->is_active)
                     <svg class="h-4 w-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -81,7 +81,7 @@
             </button>
         </form>
 
-        <div class="border-t border-slate-100"></div>
+        <div class="border-t border-[#E4E4E7]"></div>
 
         <form method="POST" action="{{ route('tech.owners.destroy', $owner) }}"
               onsubmit="return confirm('Supprimer définitivement le compte de {{ addslashes($owner->name) }} ? Cette action est irréversible.');">

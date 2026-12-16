@@ -5,51 +5,64 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-/* Configuration du thème - Design System de l'ONG */
+/* Charte graphique officielle Wetchah ERP — Minimalisme architectural */
 @theme {
-    /* Palette de couleurs du Cahier Des Charges */
-    --color-primary: #391F0E;
-    --color-secondary: #CCAB87;
-    --color-accent: #EED4A3;
-    --color-dark: #0F0201;
-    --color-surface-dark: #2C1810;
-    --color-text-on-light: #391F0E;
-    --color-text-on-dark: #CCAB87;
-    
-    /* Typographie */
-    --font-heading: 'Playfair Display', serif;
-    --font-body: 'Inter', sans-serif;
-    
-    /* Vous pouvez aussi définir des espacements personnalisés, etc. */
+    --color-brand: #7122FA;
+    --color-brand-hover: #5E17DC;
+    --color-brand-bright: #A142FF;
+    --color-brand-soft: #F4EEFF;
+    --color-ink: #121316;
+    --color-support: #F3F4F6;
+    --color-canvas: #FAFAFA;
+    --color-hairline: #E4E4E7;
+
+    /* Rétro-compatibilité éventuelle avec vues héritées */
+    --color-primary: #121316;
+    --color-secondary: #7122FA;
+    --color-accent: #A142FF;
+    --color-dark: #121316;
+    --color-surface-dark: #1A1C21;
+    --color-text-on-light: #121316;
+    --color-text-on-dark: #F3F4F6;
+
+    /* Typographie sans-serif minimaliste homogène */
+    --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Pour le mode sombre basé sur une classe */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Masque les éléments Alpine avant leur initialisation (x-show/x-cloak) */
 [x-cloak] {
     display: none !important;
 }
 
-/* Styles de base pour l'application */
 @layer base {
-    body {
-        @apply font-body text-dark bg-white;
-    }
-    
-    h1, h2, h3, h4, h5, h6 {
-        @apply font-heading;
+    html {
+        scrollbar-gutter: stable;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
     }
 
-    /* Scrollbar ultra fine et élégante */
+    body {
+        font-family: var(--font-body);
+        color: var(--color-ink);
+        background-color: #ffffff;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        font-family: var(--font-heading);
+        letter-spacing: -0.02em;
+    }
+
     * {
         scrollbar-width: thin;
-        scrollbar-color: var(--color-secondary) transparent;
+        scrollbar-color: #D4D4D8 transparent;
     }
 
     ::-webkit-scrollbar {
-        width: 4px;
-        height: 4px;
+        width: 5px;
+        height: 5px;
     }
 
     ::-webkit-scrollbar-track {
@@ -57,12 +70,110 @@
     }
 
     ::-webkit-scrollbar-thumb {
-        background-color: var(--color-secondary);
-        opacity: 0.5;
+        background-color: #D4D4D8;
         border-radius: 9999px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-        background-color: var(--color-primary);
+        background-color: #7122FA;
     }
+}
+
+/* Primitives du shell minimaliste Wetchah ERP */
+.num,
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+.erp-card {
+    background: #ffffff;
+    border: 1px solid #E4E4E7;
+    border-radius: 0.625rem;
+}
+
+.erp-card-head {
+    padding: 0.875rem 1.125rem;
+    border-bottom: 1px solid #E4E4E7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.erp-kpi-strip {
+    display: grid;
+    background: #ffffff;
+    border: 1px solid #E4E4E7;
+    border-radius: 0.625rem;
+}
+
+.erp-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background-color: #121316;
+    color: #ffffff;
+    border: 1px solid #121316;
+    border-radius: 0.4375rem;
+    font-weight: 600;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.erp-btn-primary:hover {
+    background-color: #7122FA;
+    border-color: #7122FA;
+}
+
+.erp-btn-violet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background-color: #7122FA;
+    color: #ffffff;
+    border: 1px solid #7122FA;
+    border-radius: 0.4375rem;
+    font-weight: 600;
+    transition: background-color 0.14s ease;
+}
+
+.erp-btn-violet:hover {
+    background-color: #5E17DC;
+}
+
+.erp-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background-color: #ffffff;
+    color: #121316;
+    border: 1px solid #E4E4E7;
+    border-radius: 0.4375rem;
+    font-weight: 500;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.erp-btn-secondary:hover {
+    background-color: #F3F4F6;
+    border-color: #D4D4D8;
+}
+
+.erp-pill-brand {
+    background-color: #F4EEFF;
+    color: #7122FA;
+    border: 1px solid #E5D4FF;
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background: rgb(18 19 22 / 0.38);
+    backdrop-filter: blur(2px);
+    overflow: hidden;
+    overscroll-behavior: contain;
 }
