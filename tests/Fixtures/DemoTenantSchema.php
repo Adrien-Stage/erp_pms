@@ -53,7 +53,7 @@ final class DemoTenantSchema
             'CREATE TABLE suppliers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, code TEXT, category TEXT, contact_name TEXT, email TEXT, phone TEXT, address TEXT, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE stock_categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE storage_zones (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
-            'CREATE TABLE stock_units (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, abbreviation TEXT UNIQUE, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
+            'CREATE TABLE stock_units (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, short_name TEXT, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE stock_items (id INTEGER PRIMARY KEY AUTOINCREMENT, stock_category_id INTEGER, storage_zone_id INTEGER, name TEXT, reference TEXT, unit TEXT, current_stock REAL, min_stock REAL, average_cost INTEGER, last_purchase_price INTEGER, supplier_id INTEGER, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE stock_item_supplier (id INTEGER PRIMARY KEY AUTOINCREMENT, stock_item_id INTEGER, supplier_id INTEGER, purchase_price INTEGER, priced_at TEXT, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE stock_movements (id INTEGER PRIMARY KEY AUTOINCREMENT, stock_item_id INTEGER, type TEXT, quantity REAL, stock_after REAL, unit_cost INTEGER, source_type TEXT, source_id INTEGER, reason TEXT, user_id INTEGER, occurred_at TEXT, created_at TEXT, updated_at TEXT)',
@@ -80,10 +80,10 @@ final class DemoTenantSchema
             'CREATE TABLE restaurant_pantry_items (id INTEGER PRIMARY KEY AUTOINCREMENT, point_of_sale_id INTEGER, restaurant_pantry_category_id INTEGER, stock_item_id INTEGER, name TEXT, unit TEXT, is_prepared INTEGER DEFAULT 0, purchase_conversion REAL, purchase_price INTEGER, current_stock REAL, min_stock REAL, cost_price INTEGER, average_cost INTEGER, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, point_of_sale_id INTEGER, restaurant_menu_item_id INTEGER, produces_pantry_item_id INTEGER, name TEXT, type TEXT, yield_quantity REAL, notes TEXT, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_recipe_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_recipe_id INTEGER, restaurant_pantry_item_id INTEGER, quantity REAL, waste_percent REAL, created_at TEXT, updated_at TEXT)',
-            'CREATE TABLE restaurant_bar_drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_menu_item_id INTEGER, point_of_sale_id INTEGER, serving_mode TEXT, lines TEXT, is_active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT)',
+            'CREATE TABLE restaurant_bar_drinks (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_menu_item_id INTEGER, format TEXT, ingredients TEXT, instructions TEXT, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_bar_bottles (id INTEGER PRIMARY KEY AUTOINCREMENT, service_store_id INTEGER, stock_item_id INTEGER, capacity_ml INTEGER, remaining_ml INTEGER, opening_cost INTEGER, opened_by INTEGER, opening_key TEXT UNIQUE, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_customer_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, point_of_sale_id INTEGER, table_number TEXT, covers INTEGER, order_type TEXT, is_complimentary INTEGER DEFAULT 0, customer_name TEXT, booking_id INTEGER, folio_item_id INTEGER, status TEXT, total_amount INTEGER, notes TEXT, placed_at TEXT, source TEXT, created_by INTEGER, assigned_server_id INTEGER, assigned_at TEXT, sent_to_kitchen_at TEXT, ready_at TEXT, served_at TEXT, payment_status TEXT, payment_method TEXT, amount_paid INTEGER, paid_at TEXT, paid_by INTEGER, created_at TEXT, updated_at TEXT)',
-            'CREATE TABLE restaurant_customer_order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_customer_order_id INTEGER, restaurant_menu_item_id INTEGER, item_name TEXT, unit_price INTEGER, quantity INTEGER, item_total INTEGER, is_beverage INTEGER DEFAULT 0, station_status TEXT, kitchen_status TEXT, created_at TEXT, updated_at TEXT)',
+            'CREATE TABLE restaurant_customer_order_items (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_customer_order_id INTEGER, menu_item_id INTEGER, item_name TEXT, unit_price INTEGER, quantity REAL, total_price INTEGER, station TEXT DEFAULT \'cuisine\', ready_at TEXT, is_beverage INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, opened_at TEXT, closed_at TEXT, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_buffet_services (id INTEGER PRIMARY KEY AUTOINCREMENT, point_of_sale_id INTEGER, service_date TEXT, meal_service TEXT, adult_price INTEGER, child_price INTEGER, status TEXT, opened_by INTEGER, opened_at TEXT, closed_by INTEGER, closed_at TEXT, created_at TEXT, updated_at TEXT)',
             'CREATE TABLE restaurant_buffet_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, restaurant_buffet_service_id INTEGER, point_of_sale_id INTEGER, adults INTEGER, children INTEGER, amount INTEGER, payment_method TEXT, recorded_by INTEGER, notes TEXT, created_at TEXT, updated_at TEXT)',
@@ -172,8 +172,8 @@ final class DemoTenantSchema
             $stmtRole->execute([$r, ucfirst($r), 'Rôle '.$r]);
         }
 
-        $pdo->exec("INSERT INTO stock_units (name, abbreviation) VALUES
-            ('Pièce','pcs'),('Kilogramme','kg'),('Gramme','g'),('Litre','L'),
+        $pdo->exec("INSERT INTO stock_units (name, short_name) VALUES
+            ('Pièce','pcs'),('Kilogramme','kg'),('Gramme','g'),('Litre','l'),
             ('Bouteille','btl'),('Carton','ctn'),('Bidon','bdn'),('Flacon','flc')");
 
         return $pdo;

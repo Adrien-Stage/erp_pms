@@ -702,13 +702,21 @@ class ProcurementStockSeeder extends AbstractModuleSeeder
         }
         $nom = ucfirst(trim($demande));
         $abbr ??= mb_strtolower(mb_substr($nom, 0, 8));
-        $this->insertOnce('stock_units', ['abbreviation' => $abbr], array_merge([
-            'name' => $nom, 'sort_order' => 99, 'is_active' => true,
-        ], $this->timestamps()));
-        $this->unitesConnues[mb_strtolower($abbr)] = $abbr;
-        $this->unitesConnues[$cle] = $abbr;
+        $hasShort = $this->columnExists('stock_units', 'short_name');
+        $this->insertOnce('stock_units', ['name' => $nom], array_merge(
+            array_filter([
+                'short_name' => $hasShort ? $abbr : null,
+                'sort_order' => 99,
+                'is_active' => true,
+            ], fn ($v) => $v !== null),
+            $this->timestamps()
+        ));
+        $val = $hasShort ? $abbr : $nom;
+        $this->unitesConnues[mb_strtolower($nom)] = $val;
+        $this->unitesConnues[mb_strtolower($abbr)] = $val;
+        $this->unitesConnues[$cle] = $val;
 
-        return $abbr;
+        return $val;
     }
 
     private function unitesConnues(): array
@@ -718,9 +726,12 @@ class ProcurementStockSeeder extends AbstractModuleSeeder
         }
         $this->unitesConnues = [];
         if ($this->tableExists('stock_units')) {
-            foreach ($this->pdo->query('SELECT name, abbreviation FROM stock_units')->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-                $this->unitesConnues[mb_strtolower($row['name'])] = $row['abbreviation'];
-                $this->unitesConnues[mb_strtolower($row['abbreviation'])] = $row['abbreviation'];
+            $hasShort = $this->columnExists('stock_units', 'short_name');
+            $sql = $hasShort ? 'SELECT name, short_name FROM stock_units' : 'SELECT name FROM stock_units';
+            foreach ($this->pdo->query($sql)->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+                $short = ! empty($row['short_name']) ? (string) $row['short_name'] : (string) $row['name'];
+                $this->unitesConnues[mb_strtolower((string) $row['name'])] = $short;
+                $this->unitesConnues[mb_strtolower($short)] = $short;
             }
         }
 

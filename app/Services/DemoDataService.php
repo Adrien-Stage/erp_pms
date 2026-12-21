@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Tenant;
+use Carbon\CarbonImmutable;
 use Demo\Config\DemoConfiguration;
 use Demo\Purger;
 use Demo\Registre;
@@ -121,7 +122,7 @@ class DemoDataService
         }
 
         // Phase post-commit : passerelle métier wetchah_app (facturation, grand livre SYSCOHADA, night audits, médias)
-        $api = $this->api ?? (app()->bound(EtablissementApi::class) ? app(EtablissementApi::class) : null);
+        $api = $this->api ?? (function_exists('app') ? app(EtablissementApi::class) : null);
         $websiteSync = $this->websiteSync ?? app(DemoWebsiteSyncService::class);
 
         if ($api !== null && $api->disponible($tenant)) {
@@ -134,35 +135,112 @@ class DemoDataService
             $hasAnalytics = in_array('analytics', $modules, true);
 
             try {
-                $resp = $api->requete($tenant, 'POST', '/api/demo/finalize', [
-                    'start_date' => $context->timeline->start->toDateString(),
-                    'end_date' => $context->timeline->today->toDateString(),
-                    'backfill_invoices' => true,
-                    'post_ledger' => $hasLedger,
-                    'close_night_audits' => $hasLedger,
-                    'evaluate_alerts' => $hasLedger && $hasAnalytics,
-                    'seed_bank_and_assets' => $hasLedger,
-                ], 120);
+                $totalInvoices = 0;
+                $totalEntries = 0;
+                $totalAudits = 0;
+                $bridgeError = null;
 
-                if ($resp?->successful()) {
+                // 1) Facturation par lots de 250 séjours pour éviter tout timeout HTTP PHP-FPM / Nginx.
+                for ($batch = 0; $batch < 50; $batch++) {
+                    $resp = $api->requete($tenant, 'POST', '/api/demo/finalize', [
+                        'phase' => 'invoices',
+                        'invoice_limit' => 250,
+                        'start_date' => $context->timeline->start->toDateString(),
+                        'end_date' => $context->timeline->today->toDateString(),
+                        'backfill_invoices' => true,
+                        'post_ledger' => false,
+                        'close_night_audits' => false,
+                        'evaluate_alerts' => false,
+                        'seed_bank_and_assets' => false,
+                    ], 55);
+
+                    if (! $resp?->successful()) {
+                        $bridgeError = $resp ? "HTTP {$resp->status()}" : 'réponse vide';
+                        break;
+                    }
+
                     $createdMap = $resp->json('created', []);
                     if (is_array($createdMap)) {
-                        $bridgeCount = $this->enregistrerPasserelleDansRegistre($pdo, $createdMap);
-                        $total += $bridgeCount;
-                        $stats = $resp->json('stats', []);
-                        $this->notifier(
-                            $log,
-                            'ledger',
-                            sprintf(
-                                '📒 Facturation & Comptabilité SYSCOHADA : %d facture(s), %d écriture(s), %d clôture(s) journalière(s).',
-                                (int) ($stats['invoices'] ?? 0),
-                                (int) ($stats['journal_entries'] ?? 0),
-                                (int) ($stats['night_audits'] ?? 0)
-                            ),
-                            'success',
-                            92
-                        );
+                        $total += $this->enregistrerPasserelleDansRegistre($pdo, $createdMap);
                     }
+                    $stats = $resp->json('stats', []);
+                    $totalInvoices += (int) ($stats['invoices'] ?? 0);
+                    if ((int) ($stats['remaining_invoices'] ?? 0) <= 0) {
+                        break;
+                    }
+                }
+
+                // 2) Grand livre & clôtures journalières mois par mois (< 15 s par tranche).
+                if ($bridgeError === null && $hasLedger) {
+                    $slices = $this->decouperEnTranchesMensuelles($context->timeline->start, $context->timeline->today);
+                    $sliceCount = max(1, count($slices));
+                    foreach ($slices as $sIdx => [$sliceStart, $sliceEnd]) {
+                        $resp = $api->requete($tenant, 'POST', '/api/demo/finalize', [
+                            'phase' => 'ledger',
+                            'start_date' => $sliceStart->toDateString(),
+                            'end_date' => $sliceEnd->toDateString(),
+                            'backfill_invoices' => false,
+                            'post_ledger' => true,
+                            'close_night_audits' => true,
+                            'evaluate_alerts' => false,
+                            'seed_bank_and_assets' => false,
+                        ], 55);
+
+                        if (! $resp?->successful()) {
+                            $bridgeError = $resp ? "HTTP {$resp->status()} (tranche {$sliceStart->format('Y-m')})" : 'réponse vide';
+                            break;
+                        }
+
+                        $createdMap = $resp->json('created', []);
+                        if (is_array($createdMap)) {
+                            $total += $this->enregistrerPasserelleDansRegistre($pdo, $createdMap);
+                        }
+                        $stats = $resp->json('stats', []);
+                        $totalEntries += (int) ($stats['journal_entries'] ?? 0);
+                        $totalAudits += (int) ($stats['night_audits'] ?? 0);
+                        $pctBridge = 82 + (int) round((($sIdx + 1) / $sliceCount) * 10);
+                        $this->notifier($log, 'ledger_chunk', "📒 Comptabilisation {$sliceStart->format('m/Y')}…", 'info', $pctBridge);
+                    }
+
+                    // 3) Immobilisations, rapprochement bancaire & alertes de gestion.
+                    if ($bridgeError === null) {
+                        $resp = $api->requete($tenant, 'POST', '/api/demo/finalize', [
+                            'phase' => 'extras',
+                            'start_date' => $context->timeline->start->toDateString(),
+                            'end_date' => $context->timeline->today->toDateString(),
+                            'backfill_invoices' => false,
+                            'post_ledger' => $hasLedger,
+                            'close_night_audits' => false,
+                            'evaluate_alerts' => $hasAnalytics,
+                            'seed_bank_and_assets' => true,
+                        ], 55);
+
+                        if ($resp?->successful()) {
+                            $createdMap = $resp->json('created', []);
+                            if (is_array($createdMap)) {
+                                $total += $this->enregistrerPasserelleDansRegistre($pdo, $createdMap);
+                            }
+                            $stats = $resp->json('stats', []);
+                            $totalEntries += (int) ($stats['journal_entries'] ?? 0);
+                        }
+                    }
+                }
+
+                if ($bridgeError !== null) {
+                    $this->notifier($log, 'warn', "⚠️ Passerelle comptable interrompue ({$bridgeError}).", 'info', 92);
+                } else {
+                    $this->notifier(
+                        $log,
+                        'ledger',
+                        sprintf(
+                            '📒 Facturation & Comptabilité SYSCOHADA : %d facture(s), %d écriture(s), %d clôture(s) journalière(s).',
+                            $totalInvoices,
+                            $totalEntries,
+                            $totalAudits
+                        ),
+                        'success',
+                        92
+                    );
                 }
             } catch (Throwable $e) {
                 $this->notifier($log, 'warn', "⚠️ Passerelle comptable non exécutée ({$e->getMessage()}).", 'info', 92);
@@ -196,7 +274,7 @@ class DemoDataService
         $this->verifierBase($pdo);
 
         // Si l'app est joignable, lui confie d'abord la purge sécurisée du grand livre et des médias.
-        $api = $this->api ?? (app()->bound(EtablissementApi::class) ? app(EtablissementApi::class) : null);
+        $api = $this->api ?? (function_exists('app') ? app(EtablissementApi::class) : null);
         if ($api !== null && $api->disponible($tenant) && Registre::existe($pdo)) {
             $idsOf = function (string $table) use ($pdo): array {
                 $stmt = $pdo->prepare('SELECT record_id FROM '.Registre::TABLE.' WHERE table_name = ?');
@@ -323,6 +401,29 @@ class DemoDataService
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * Découpe une plage de dates en tranches mensuelles [début, fin].
+     *
+     * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
+     */
+    private function decouperEnTranchesMensuelles(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $slices = [];
+        $cursor = $start->startOfDay();
+        $limit = $end->startOfDay();
+
+        while ($cursor->lessThanOrEqualTo($limit)) {
+            $monthEnd = $cursor->endOfMonth()->startOfDay();
+            if ($monthEnd->greaterThan($limit)) {
+                $monthEnd = $limit;
+            }
+            $slices[] = [$cursor, $monthEnd];
+            $cursor = $monthEnd->addDay();
+        }
+
+        return $slices;
     }
 
     /** Enregistre dans demo_records chaque ID créé par wetchah_app via /api/demo/finalize. */
