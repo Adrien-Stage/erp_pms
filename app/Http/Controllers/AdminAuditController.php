@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\DemoGenerationJob;
 use App\Models\AssistanceSession;
 use App\Models\AuditLog;
 use App\Models\BackupSchedule;
+use App\Models\DemoGenerationRun;
 use App\Models\Tenant;
 use App\Models\TenantBackup;
 use App\Models\User;
@@ -18,14 +20,17 @@ use App\Services\TenantProvisioningService;
 use App\Support\SiteContentSchema;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Demo\Config\DemoConfiguration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class AdminAuditController extends Controller
@@ -325,8 +330,21 @@ class AdminAuditController extends Controller
             : [];
         $demoMotDePasse = $demoComptes !== [] ? app(DemoDataService::class)->motDePasse() : null;
 
+        $demoActiveModules = DemoConfiguration::activeModules($tenant);
+        $demoConfig = DemoConfiguration::forTenant($tenant);
+        $demoProfiles = DemoConfiguration::profiles();
+        $demoEstimate = DemoConfiguration::estimateVolume($demoConfig, $demoActiveModules);
+        $demoActiveRun = Schema::hasTable('demo_generation_runs')
+            ? DemoGenerationRun::where('tenant_id', $tenant->id)
+                ->whereIn('status', [DemoGenerationRun::STATUS_PENDING, DemoGenerationRun::STATUS_RUNNING])
+                ->latest('id')
+                ->first()
+            : null;
+
         return view('admin.tenants.show', compact(
-            'tenant', 'tenantUsers', 'tenantDepartments', 'section', 'demoDataInstalled', 'demoComptes', 'demoMotDePasse'
+            'tenant', 'tenantUsers', 'tenantDepartments', 'section',
+            'demoDataInstalled', 'demoComptes', 'demoMotDePasse',
+            'demoConfig', 'demoProfiles', 'demoEstimate', 'demoActiveModules', 'demoActiveRun'
         ));
     }
 
@@ -1307,13 +1325,81 @@ class AdminAuditController extends Controller
     }
 
     /**
-     * Installe le jeu de démonstration dans un établissement déjà provisionné.
-     *
-     * Rejouable : les seeders ne recréent jamais ce qui existe déjà. C'est ce
-     * qui permet de relancer l'action après avoir activé un nouveau module, pour
-     * ne peupler que celui-ci.
+     * Calcule l'estimation volumétrique et valide le paramétrage depuis la modale démo.
      */
-    public function seedDemoData(Tenant $tenant, DemoDataService $demo)
+    public function estimateDemoData(Request $request, Tenant $tenant)
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isTechAdmin()) {
+            abort(403);
+        }
+
+        $modules = DemoConfiguration::activeModules($tenant);
+        $config = DemoConfiguration::validate($request->all(), $modules);
+
+        return response()->json([
+            'valid' => true,
+            'config' => $config,
+            'estimate' => DemoConfiguration::estimateVolume($config, $modules),
+            'active_modules' => $modules,
+        ]);
+    }
+
+    /**
+     * Sauvegarde les paramètres du jeu de démonstration sans lancer la génération.
+     */
+    public function saveDemoConfig(Request $request, Tenant $tenant)
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isTechAdmin()) {
+            abort(403);
+        }
+
+        $modules = DemoConfiguration::activeModules($tenant);
+        $config = DemoConfiguration::validate($request->all(), $modules);
+        DemoConfiguration::saveToTenant($tenant, $config);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'saved' => true,
+                'config' => $config,
+                'estimate' => DemoConfiguration::estimateVolume($config, $modules),
+            ]);
+        }
+
+        return back()->with('success', "Paramètres de démonstration enregistrés pour « {$tenant->name} ».");
+    }
+
+    /**
+     * Statut en temps réel d'une exécution asynchrone de génération ou de purge.
+     */
+    public function demoRunStatus(Tenant $tenant, DemoGenerationRun $run)
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isTechAdmin() || (int) $run->tenant_id !== (int) $tenant->id) {
+            abort(403);
+        }
+
+        return response()->json([
+            'id' => $run->id,
+            'action' => $run->action,
+            'status' => $run->status,
+            'progress' => $run->progress,
+            'current_step' => $run->current_step,
+            'logs' => $run->logs ?? [],
+            'result' => $run->result,
+            'error_message' => $run->error_message,
+        ]);
+    }
+
+    /**
+     * Installe ou régénère le jeu de démonstration dans un établissement déjà provisionné.
+     *
+     * Rejouable : les seeders ne recréent jamais ce qui existe déjà. Accepte une
+     * configuration paramétrée (capacités, profil, graine, période, taux d'occupation)
+     * et l'enregistre sur l'établissement.
+     */
+    public function seedDemoData(Request $request, Tenant $tenant, DemoDataService $demo)
     {
         $user = Auth::user();
         if (! $user || ! $user->isTechAdmin()) {
@@ -1321,7 +1407,49 @@ class AdminAuditController extends Controller
         }
 
         if ($tenant->docker_status !== 'running') {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => "Le container de « {$tenant->name} » doit être démarré pour installer les données.",
+                ], 422);
+            }
+
             return back()->with('error', "Le container de « {$tenant->name} » doit être démarré pour installer les données.");
+        }
+
+        $modules = DemoConfiguration::activeModules($tenant);
+        $rawInput = $request->except(['_token']);
+        $config = $rawInput !== []
+            ? DemoConfiguration::validate($rawInput, $modules)
+            : DemoConfiguration::forTenant($tenant);
+
+        DemoConfiguration::saveToTenant($tenant, $config);
+
+        if ($request->expectsJson() && Schema::hasTable('demo_generation_runs')) {
+            $run = DemoGenerationRun::create([
+                'tenant_id' => $tenant->id,
+                'action' => DemoGenerationRun::ACTION_INSTALL,
+                'status' => DemoGenerationRun::STATUS_PENDING,
+                'progress' => 0,
+                'current_step' => 'En file d’attente…',
+                'config' => $config,
+                'logs' => [],
+                'initiated_by' => Auth::id(),
+            ]);
+
+            if (config('queue.default') === 'sync') {
+                DemoGenerationJob::dispatchSync($run->id);
+            } else {
+                DemoGenerationJob::dispatch($run->id);
+                $this->assurerExecutionArrierePlan($run->id);
+            }
+
+            $run->refresh();
+
+            return response()->json([
+                'run_id' => $run->id,
+                'status' => $run->status,
+                'status_url' => route('tech.establishments.demo-data.status', [$tenant, $run]),
+            ], 202);
         }
 
         $lignes = [];
@@ -1330,7 +1458,7 @@ class AdminAuditController extends Controller
         };
 
         try {
-            $resultat = $demo->install($tenant, $log);
+            $resultat = $demo->install($tenant, $log, $config);
             app(TenantDatabase::class)->syncUsersCount($tenant);
 
             AuditLog::record(
@@ -1338,13 +1466,15 @@ class AdminAuditController extends Controller
                 'seed_demo_data',
                 "Données de démonstration installées pour {$tenant->name} ({$resultat['total']} enregistrements)",
                 'tech_admin',
-                ['logs' => $lignes]
+                ['logs' => $lignes, 'config' => $config]
             );
 
             return back()->with('success', $resultat['total'] > 0
                 ? "{$resultat['total']} enregistrement(s) de démonstration installés dans « {$tenant->name} »."
                 : "« {$tenant->name} » possédait déjà l'ensemble du jeu de démonstration : rien à ajouter.");
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             AuditLog::record(
                 Auth::id(),
@@ -1355,6 +1485,26 @@ class AdminAuditController extends Controller
 
             return back()->with('error', "Installation impossible : {$e->getMessage()}");
         }
+    }
+
+    /**
+     * Si aucun worker queue:work n'est actif (ex. container non reconstruit), lance
+     * le job en arrière-plan via artisan demo:run-job pour ne jamais bloquer la file.
+     */
+    private function assurerExecutionArrierePlan(int $runId): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+
+        $workerActif = trim((string) @shell_exec('pgrep -f "artisan queue:work" 2>/dev/null'));
+        if ($workerActif !== '') {
+            return;
+        }
+
+        $artisan = escapeshellarg(base_path('artisan'));
+        $logFile = escapeshellarg(storage_path("logs/demo-run-{$runId}.log"));
+        @exec("nohup php {$artisan} demo:run-job {$runId} > {$logFile} 2>&1 &");
     }
 
     /**

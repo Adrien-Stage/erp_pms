@@ -51,10 +51,10 @@ class StaffSeeder extends AbstractModuleSeeder
 
         $roles        = $this->roles();
         $departements = $this->departements();
-        $equipes      = $this->equipesDeMenage();
-        $restaurant   = $this->restaurant();
         $suffixe      = '@' . self::DOMAINE;
         $crees        = 0;
+        $ctx          = $this->context();
+        $ctx->departmentIdsByCode = $departements;
 
         foreach ($s['staff'] as $personne) {
             $roleId = $roles[$personne['role']] ?? null;
@@ -66,6 +66,8 @@ class StaffSeeder extends AbstractModuleSeeder
                 continue;
             }
 
+            // Ne crée pas de comptes F&B/Housekeeping/Technique/Boutique inutiles si le module est inactif ?
+            // Non : staff.json est le socle RH/rôles de test (DemoStaffTest) ; seule l'affectation aux tuiles modulaires est filtrée.
             $userId = $this->findId('users', ['email' => $personne['email']]);
 
             if ($userId === null) {
@@ -95,24 +97,11 @@ class StaffSeeder extends AbstractModuleSeeder
             }
 
             $this->rattacher('role_user', ['user_id' => $userId, 'role_id' => $roleId], ['level' => 'write']);
-
-            foreach ($personne['housekeeping_teams'] ?? [] as $equipe) {
-                if (isset($equipes[$equipe])) {
-                    $this->rattacher('housekeeping_team_user', ['housekeeping_team_id' => $equipes[$equipe], 'user_id' => $userId]);
-                }
-            }
-
-            if (!empty($personne['restaurant']) && $restaurant !== null) {
-                $this->rattacher('point_of_sale_user', ['point_of_sale_id' => $restaurant, 'user_id' => $userId]);
-            }
-
-            foreach ($personne['specialties'] ?? [] as $specialite) {
-                $this->rattacher('technician_specialties', ['user_id' => $userId, 'specialty' => $specialite]);
-            }
+            $ctx->userIdsByRole[$personne['role']][] = $userId;
+            $ctx->userIdsByEmail[strtolower($personne['email'])] = [$userId];
         }
 
         $this->resetUserCache();
-        $this->completerChefsEquipes($equipes);
         $crees += $this->planningDesQuarts($s['staff'] ?? [], $departements);
 
         return $crees;
@@ -230,8 +219,9 @@ class StaffSeeder extends AbstractModuleSeeder
             $quartsParRegime[(int) $ws['work_regime_id']][] = ['id' => (int) $ws['id'], 'name' => $ws['name']];
         }
 
-        $lundiTs   = strtotime('-' . ((int) date('N') - 1) . ' days', strtotime('today'));
-        $lundi     = date('Y-m-d', $lundiTs);
+        $timeline = $this->context()->timeline;
+        $firstMonday = $timeline->start->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+        $lastMonday = $timeline->today->startOfWeek(\Carbon\CarbonInterface::MONDAY);
         $managerId = $this->userIdByEmail('jean-paul.mbida@' . self::DOMAINE);
         $crees     = 0;
 
@@ -249,6 +239,17 @@ class StaffSeeder extends AbstractModuleSeeder
             $membresParDept[(int) $departements[$slug]][] = ['id' => $uid, 'personne' => $personne];
         }
 
+        // Semaines à planifier : début historique (1 semaine/mois pour l'historique) + 4 dernières semaines complètes.
+        $weeks = [];
+        $cursor = $firstMonday;
+        $recentThreshold = $lastMonday->subWeeks(3);
+        while ($cursor->lessThanOrEqualTo($lastMonday)) {
+            if ($cursor->day <= 7 || $cursor->greaterThanOrEqualTo($recentThreshold)) {
+                $weeks[] = $cursor;
+            }
+            $cursor = $cursor->addWeek();
+        }
+
         foreach ($membresParDept as $deptId => $membres) {
             $regimeId = (int) ($regimeParDept[$deptId] ?: $regimeDefaut ?: 0);
             if ($regimeId === 0 || in_array($regimeId, $regimesFixes, true)) {
@@ -264,42 +265,45 @@ class StaffSeeder extends AbstractModuleSeeder
             $quartJour = $quarts[0]['id'];
             $quartNuit = $quarts[1]['id'] ?? $quartJour;
 
-            $semaineAvant = $this->findId('shift_weeks', ['department_id' => $deptId, 'week_start' => $lundi]);
-            if ($semaineAvant === null) {
-                $this->insert('shift_weeks', array_merge([
-                    'department_id' => $deptId,
-                    'week_start'    => $lundi,
-                    'published_at'  => $this->now(),
-                    'published_by'  => $managerId,
-                    'sent'          => $this->json([]),
-                ], $this->timestamps()));
-                $crees++;
-            }
-
-            foreach ($membres as $idx => $m) {
-                $estNuit = str_contains(mb_strtolower($m['personne']['title'] ?? ''), 'nuit');
-                $shiftId = $estNuit ? $quartNuit : $quartJour;
-
-                for ($jour = 0; $jour < 7; $jour++) {
-                    // 1 jour de repos hebdomadaire rotatif (aucune assignation ce jour-là).
-                    if (($idx + $jour) % 7 === 6) {
-                        continue;
-                    }
-
-                    $dateStr = date('Y-m-d', strtotime("+{$jour} days", $lundiTs));
-                    if ($this->findId('shift_assignments', ['user_id' => $m['id'], 'date' => $dateStr, 'work_shift_id' => $shiftId]) !== null) {
-                        continue;
-                    }
-
-                    $this->insert('shift_assignments', array_merge([
-                        'user_id'       => $m['id'],
-                        'work_shift_id' => $shiftId,
+            foreach ($weeks as $weekMonday) {
+                $lundi = $weekMonday->toDateString();
+                $semaineAvant = $this->findId('shift_weeks', ['department_id' => $deptId, 'week_start' => $lundi]);
+                if ($semaineAvant === null) {
+                    $this->insert('shift_weeks', array_merge([
                         'department_id' => $deptId,
-                        'date'          => $dateStr,
-                        'assigned_by'   => $managerId,
-                        'source'        => 'manual',
-                    ], $this->timestamps()));
+                        'week_start'    => $lundi,
+                        'published_at'  => $weekMonday->toDateTimeString(),
+                        'published_by'  => $managerId,
+                        'sent'          => $this->json([]),
+                    ], $this->timestamps($weekMonday->toDateTimeString())));
                     $crees++;
+                }
+
+                foreach ($membres as $idx => $m) {
+                    $estNuit = str_contains(mb_strtolower($m['personne']['title'] ?? ''), 'nuit');
+                    $shiftId = $estNuit ? $quartNuit : $quartJour;
+
+                    for ($jour = 0; $jour < 7; $jour++) {
+                        // 1 jour de repos hebdomadaire rotatif.
+                        if (($idx + $jour) % 7 === 6) {
+                            continue;
+                        }
+
+                        $dateStr = $weekMonday->addDays($jour)->toDateString();
+                        if ($this->findId('shift_assignments', ['user_id' => $m['id'], 'date' => $dateStr, 'work_shift_id' => $shiftId]) !== null) {
+                            continue;
+                        }
+
+                        $this->insert('shift_assignments', array_merge([
+                            'user_id'       => $m['id'],
+                            'work_shift_id' => $shiftId,
+                            'department_id' => $deptId,
+                            'date'          => $dateStr,
+                            'assigned_by'   => $managerId,
+                            'source'        => 'manual',
+                        ], $this->timestamps($dateStr . ' 08:00:00')));
+                        $crees++;
+                    }
                 }
             }
         }

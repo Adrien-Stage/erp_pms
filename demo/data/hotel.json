@@ -10,7 +10,7 @@
             "amenities": ["Climatisation", "Wi-Fi", "Télévision", "Salle d'eau privative"]
         },
         {
-            "code": "SUP", "name": "Chambre Supérieure",
+            "code": "CNF", "name": "Chambre Confort",
             "description": "Plus spacieuse, avec coin salon et vue dégagée sur le jardin ou la piscine.",
             "base_capacity": 2, "max_capacity": 3, "base_price": 40000,
             "size_sqm": 30, "bed_configuration": "1 lit King Size",
@@ -40,16 +40,16 @@
         { "number": "102", "floor": "1", "type": "STD" },
         { "number": "103", "floor": "1", "type": "STD" },
         { "number": "104", "floor": "1", "type": "STD" },
-        { "number": "105", "floor": "1", "type": "SUP" },
-        { "number": "106", "floor": "1", "type": "SUP" },
+        { "number": "105", "floor": "1", "type": "CNF" },
+        { "number": "106", "floor": "1", "type": "CNF" },
         { "number": "201", "floor": "2", "type": "STD" },
         { "number": "202", "floor": "2", "type": "STD" },
-        { "number": "203", "floor": "2", "type": "SUP" },
-        { "number": "204", "floor": "2", "type": "SUP" },
-        { "number": "205", "floor": "2", "type": "SUP" },
+        { "number": "203", "floor": "2", "type": "CNF" },
+        { "number": "204", "floor": "2", "type": "CNF" },
+        { "number": "205", "floor": "2", "type": "CNF" },
         { "number": "206", "floor": "2", "type": "SJR" },
         { "number": "301", "floor": "3", "type": "STD" },
-        { "number": "302", "floor": "3", "type": "SUP" },
+        { "number": "302", "floor": "3", "type": "CNF" },
         { "number": "303", "floor": "3", "type": "SJR" },
         { "number": "304", "floor": "3", "type": "SJR" },
         { "number": "305", "floor": "3", "type": "SJR" },
@@ -109,15 +109,15 @@
                 { "category": "housekeeping", "label": "Ménage (main-d'œuvre)",        "basis": "per_night",       "quantity": 1,    "unit_cost": 1500 }
             ]
         },
-        "SUP": {
+        "CNF": {
             "reference_occupants": 2, "avg_length_of_stay": 2.5, "fixed_cost_per_night": 6000,
-            "notes": "Inclut petit déjeuner et dotation accueil supérieure",
+            "notes": "Inclut petit déjeuner et dotation accueil confort",
             "items": [
                 { "category": "energy",       "label": "Électricité & climatisation",  "basis": "per_night",       "quantity": 14,   "unit_cost": 95 },
                 { "category": "water",        "label": "Eau & sanitaires",             "basis": "per_guest_night", "quantity": 0.25, "unit_cost": 500 },
                 { "category": "consumable",   "label": "Savonnette d'accueil",         "basis": "per_guest_night", "quantity": 1,    "unit_cost": 300, "stock_item": "Savonnette d'accueil 25 g" },
                 { "category": "consumable",   "label": "Shampoing & kit dentaire",     "basis": "per_guest_night", "quantity": 1,    "unit_cost": 900, "stock_item": "Kit dentaire" },
-                { "category": "linen",        "label": "Blanchisserie linge supérieur","basis": "per_stay",        "quantity": 1,    "unit_cost": 3500 },
+                { "category": "linen",        "label": "Blanchisserie linge confort",  "basis": "per_stay",        "quantity": 1,    "unit_cost": 3500 },
                 { "category": "housekeeping", "label": "Ménage (main-d'œuvre)",        "basis": "per_night",       "quantity": 1,    "unit_cost": 2000 }
             ]
         },
