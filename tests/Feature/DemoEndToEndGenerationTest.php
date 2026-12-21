@@ -228,6 +228,10 @@ test('installation complète couvre tous les modules, alimente le site web et la
             ->toBeGreaterThan(0, "La table {$tbl} devrait contenir au moins 1 ligne démo.");
     }
 
+    // Contraintes de longueur PostgreSQL (country / nationality varchar(5))
+    $badCountries = (int) $pdo->query('SELECT COUNT(*) FROM customers WHERE length(country) > 5 OR length(nationality) > 5')->fetchColumn();
+    expect($badCountries)->toBe(0);
+
     // Site web & images synchronisés
     $tenant->refresh();
     expect($tenant->site_content['pages']['home']['hero']['title'])->toBe('Zingana Complet');
