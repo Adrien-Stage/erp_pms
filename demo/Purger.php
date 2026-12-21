@@ -3,7 +3,9 @@
 namespace Demo;
 
 use Demo\Seeders\BookingSeeder;
-use Demo\Seeders\OperationsSeeder;
+use Demo\Seeders\CashAndFinanceSeeder;
+use Demo\Seeders\HousekeepingSeeder;
+use Demo\Seeders\HrSeeder;
 use Demo\Seeders\RestaurantSeeder;
 use Demo\Seeders\StaffSeeder;
 use PDO;
@@ -47,20 +49,119 @@ class Purger
         // Une installation antérieure au registre y est inscrite d'abord.
         Registre::preparer($this->pdo, $this->donnees);
 
+        $supprimes += $this->purgerReprise($log);
+        $supprimes += $this->purgerComptabiliteLocale($log);
         $supprimes += $this->purgerVentes($log);
         $supprimes += $this->purgerCommandesEtBanquets($log);
         $supprimes += $this->purgerMaintenance($log);
         $supprimes += $this->purgerApprovisionnements($log);
         $supprimes += $this->purgerReservations($log);
+        $supprimes += $this->purgerReceptionEtCaisses($log);
         $supprimes += $this->purgerMenage($log);
         $supprimes += $this->purgerCharges($log);
+        $supprimes += $this->purgerRh($log);
         $supprimes += $this->purgerDiscussions($log);
+        $supprimes += $this->purgerAuditLogs();
         $supprimes += $this->purgerPersonnel($log);
         $supprimes += $this->purgerRegistre($log);
 
         $this->nettoyerParametresMinibar();
 
         return ['total' => $supprimes, 'kept' => $this->conserves];
+    }
+
+    private function purgerReprise(callable $log): int
+    {
+        if (! $this->table('recovery_cases')) {
+            return 0;
+        }
+        $caseIds = $this->ids("SELECT id FROM recovery_cases WHERE reference LIKE 'DEMO-REC-%'");
+        $regIds = $this->table('demo_records')
+            ? $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'recovery_cases'")
+            : [];
+        $caseIds = array_values(array_unique(array_merge($caseIds, $regIds)));
+        $n = 0;
+        if ($caseIds !== []) {
+            $n += $this->supprimerPar('recovery_archives', 'recovery_case_id', $caseIds);
+            $n += $this->supprimerPar('recovery_attachments', 'recovery_case_id', $caseIds);
+            $n += $this->supprimerPar('recovery_items', 'recovery_case_id', $caseIds);
+            $n += $this->supprimerPar('recovery_registers', 'recovery_case_id', $caseIds);
+            $n += $this->supprimerPar('recovery_cases', 'id', $caseIds);
+        }
+        if ($this->table('recovery_mappings')) {
+            $mapIds = Registre::existe($this->pdo)
+                ? $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'recovery_mappings'")
+                : [];
+            if ($mapIds !== []) {
+                $n += $this->supprimerPar('recovery_mappings', 'id', $mapIds);
+            }
+        }
+        if ($n > 0) {
+            $log('purge', "· Dossiers de reprise des données : {$n} ligne(s).", 'info');
+        }
+
+        return $n;
+    }
+
+    private function purgerComptabiliteLocale(callable $log): int
+    {
+        $n = 0;
+        if (! Registre::existe($this->pdo)) {
+            return 0;
+        }
+        // Rapprochements & immobilisations démo si encore présents localement
+        if ($this->table('bank_statements')) {
+            $stIds = array_values(array_unique(array_merge(
+                $this->ids("SELECT id FROM bank_statements WHERE reference LIKE 'DEMO-REL-%'"),
+                $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'bank_statements'")
+            )));
+            if ($stIds !== []) {
+                $lineIds = $this->ids('SELECT id FROM bank_statement_lines WHERE bank_statement_id IN (' . $this->trous($stIds) . ')', $stIds);
+                if ($lineIds !== []) {
+                    $n += $this->supprimerPar('bank_reconciliation_events', 'bank_statement_line_id', $lineIds);
+                }
+                $n += $this->supprimerPar('bank_statement_lines', 'bank_statement_id', $stIds);
+                $n += $this->supprimerPar('bank_statements', 'id', $stIds);
+            }
+        }
+        if ($this->table('fixed_assets')) {
+            $faIds = array_values(array_unique(array_merge(
+                $this->ids("SELECT id FROM fixed_assets WHERE reference LIKE 'DEMO-%'"),
+                $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'fixed_assets'")
+            )));
+            if ($faIds !== []) {
+                $n += $this->supprimerPar('fixed_assets', 'id', $faIds);
+            }
+        }
+        $n += $this->supprimerPar('night_audits', 'id', $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'night_audits'"));
+        $n += $this->supprimerPar('management_alerts', 'id', $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'management_alerts'"));
+
+        $jeIds = $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'journal_entries'");
+        if ($jeIds !== [] && $this->table('journal_entries')) {
+            try {
+                if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                    $this->pdo->exec('ALTER TABLE journal_entry_lines DISABLE TRIGGER ledger_line_guard');
+                    $this->pdo->exec('ALTER TABLE journal_entries DISABLE TRIGGER ledger_entry_guard');
+                } elseif ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                    $this->pdo->exec('DROP TRIGGER IF EXISTS ledger_line_delete_guard; DROP TRIGGER IF EXISTS ledger_entry_delete_guard; DROP TRIGGER IF EXISTS ledger_entry_update_guard;');
+                }
+                $this->executer('UPDATE journal_entries SET reversed_by_id = NULL, reverses_id = NULL WHERE id IN (' . $this->trous($jeIds) . ')', $jeIds);
+                $n += $this->supprimerPar('journal_entry_lines', 'journal_entry_id', $jeIds);
+                $n += $this->supprimerPar('journal_entries', 'id', $jeIds);
+            } finally {
+                if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                    $this->pdo->exec('ALTER TABLE journal_entries ENABLE TRIGGER ledger_entry_guard');
+                    $this->pdo->exec('ALTER TABLE journal_entry_lines ENABLE TRIGGER ledger_line_guard');
+                }
+            }
+            $this->executer('DELETE FROM ' . Registre::TABLE . " WHERE table_name IN ('journal_entries', 'journal_entry_lines', 'night_audits', 'fixed_assets', 'bank_statements', 'management_alerts')");
+        }
+
+        if ($n > 0) {
+            $log('purge', "· Comptabilité & clôtures démo : {$n} ligne(s).", 'info');
+        }
+
+        return $n;
     }
 
     // ── Transactionnel ───────────────────────────────────────────────────────
@@ -120,13 +221,30 @@ class Purger
         }
 
         if ($this->table('service_store_movements')) {
-            $mvtIds = $this->ids(
-                "SELECT m.id FROM service_store_movements m
-                 JOIN " . Registre::TABLE . " reg ON reg.table_name = 'service_store_movements' AND reg.record_id = m.id"
-            );
+            $mvtIds = Registre::existe($this->pdo)
+                ? $this->ids(
+                    "SELECT m.id FROM service_store_movements m
+                     JOIN " . Registre::TABLE . " reg ON reg.table_name = 'service_store_movements' AND reg.record_id = m.id"
+                )
+                : [];
             if ($mvtIds !== []) {
                 $n += $this->supprimerPar('service_store_movements', 'id', $mvtIds);
             }
+        }
+
+        if ($this->table('restaurant_buffet_services')) {
+            $svcIds = $this->ids("SELECT DISTINCT restaurant_buffet_service_id FROM restaurant_buffet_entries WHERE notes LIKE '[demo]%'");
+            $n += $this->executer("DELETE FROM restaurant_buffet_entries WHERE notes LIKE '[demo]%'");
+            if ($svcIds !== []) {
+                $n += $this->supprimerPar('restaurant_buffet_services', 'id', $svcIds);
+            }
+        }
+        if ($this->table('restaurant_waste_logs')) {
+            $n += $this->executer("DELETE FROM restaurant_waste_logs WHERE reference LIKE 'PERTE-DEMO-%'");
+        }
+        if ($this->table('restaurant_shifts') && Registre::existe($this->pdo)) {
+            $shiftIds = $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'restaurant_shifts'");
+            $n += $this->supprimerPar('restaurant_shifts', 'id', $shiftIds);
         }
 
         if ($n > 0) {
@@ -159,6 +277,36 @@ class Purger
     {
         $n = 0;
 
+        if ($this->table('stock_cuts')) {
+            $cutIds = $this->ids("SELECT id FROM stock_cuts WHERE number LIKE 'DEC-DEMO-%'");
+            if ($cutIds !== []) {
+                $n += $this->supprimerPar('stock_cut_lines', 'stock_cut_id', $cutIds);
+                $n += $this->supprimerPar('stock_cuts', 'id', $cutIds);
+            }
+        }
+
+        if ($this->table('goods_receipts')) {
+            $grIds = $this->ids("SELECT id FROM goods_receipts WHERE number LIKE 'BR-DEMO-%'");
+            if ($grIds !== []) {
+                $grLineIds = $this->ids('SELECT id FROM goods_receipt_lines WHERE goods_receipt_id IN (' . $this->trous($grIds) . ')', $grIds);
+                if ($grLineIds !== [] && $this->table('stock_lots')) {
+                    $n += $this->supprimerPar('stock_lots', 'goods_receipt_line_id', $grLineIds);
+                }
+                if ($this->table('stock_movements')) {
+                    $n += $this->executer(
+                        "DELETE FROM stock_movements WHERE source_type = 'goods_receipt' AND source_id IN (" . $this->trous($grIds) . ')',
+                        $grIds
+                    );
+                }
+                $n += $this->supprimerPar('goods_receipt_lines', 'goods_receipt_id', $grIds);
+                $n += $this->supprimerPar('goods_receipts', 'id', $grIds);
+            }
+        }
+
+        if ($this->table('supplier_invoices')) {
+            $n += $this->executer("DELETE FROM supplier_invoices WHERE number LIKE 'FAC-F-%'");
+        }
+
         if ($this->table('purchase_orders')) {
             $ids = $this->ids("SELECT id FROM purchase_orders WHERE number LIKE 'BC-DEMO-%'");
             if ($ids !== []) {
@@ -178,16 +326,122 @@ class Purger
         if ($this->table('stock_requisitions')) {
             $ids = $this->ids("SELECT id FROM stock_requisitions WHERE number LIKE 'DM-DEMO-%'");
             if ($ids !== []) {
+                if ($this->table('stock_movements')) {
+                    $n += $this->executer(
+                        "DELETE FROM stock_movements WHERE source_type = 'requisition' AND source_id IN (" . $this->trous($ids) . ')',
+                        $ids
+                    );
+                }
                 $n += $this->supprimerPar('stock_requisition_lines', 'stock_requisition_id', $ids);
                 $n += $this->supprimerPar('stock_requisitions', 'id', $ids);
             }
         }
 
+        if ($this->table('stock_transfers')) {
+            $btIds = $this->ids("SELECT id FROM stock_transfers WHERE number LIKE 'BT-DEMO-%'");
+            if ($btIds !== []) {
+                $n += $this->supprimerPar('stock_transfer_lines', 'stock_transfer_id', $btIds);
+                $n += $this->supprimerPar('stock_transfers', 'id', $btIds);
+            }
+        }
+
+        if ($this->table('external_issues')) {
+            $bseIds = $this->ids("SELECT id FROM external_issues WHERE number LIKE 'BSE-DEMO-%'");
+            if ($bseIds !== []) {
+                $n += $this->supprimerPar('external_issue_lines', 'external_issue_id', $bseIds);
+                $n += $this->supprimerPar('external_issues', 'id', $bseIds);
+            }
+        }
+
+        if ($this->table('stock_counts')) {
+            $cntIds = $this->ids("SELECT id FROM stock_counts WHERE reference LIKE 'INV-DEMO-%'");
+            if ($cntIds !== []) {
+                $n += $this->supprimerPar('stock_count_lines', 'stock_count_id', $cntIds);
+                $n += $this->supprimerPar('stock_counts', 'id', $cntIds);
+            }
+        }
+
+        if ($this->table('stock_movements') && Registre::existe($this->pdo)) {
+            $mvIds = $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'stock_movements'");
+            $n += $this->supprimerPar('stock_movements', 'id', $mvIds);
+        }
+
         if ($n > 0) {
-            $log('purge', "· Demandes et bons d'achat : {$n} ligne(s).", 'info');
+            $log('purge', "· Achats, économat, réceptions, lots & inventaires : {$n} ligne(s).", 'info');
         }
 
         return $n;
+    }
+
+    private function purgerReceptionEtCaisses(callable $log): int
+    {
+        $n = 0;
+
+        if ($this->table('reception_sales')) {
+            $rsIds = $this->ids("SELECT id FROM reception_sales WHERE sale_number LIKE 'DEMO-RS-%'");
+            if ($rsIds !== []) {
+                $n += $this->supprimerPar('reception_sale_items', 'reception_sale_id', $rsIds);
+                $n += $this->supprimerPar('reception_sales', 'id', $rsIds);
+            }
+        }
+
+        if ($this->table('cash_register_sessions')) {
+            $sessIds = $this->ids("SELECT id FROM cash_register_sessions WHERE notes LIKE '[demo]%'");
+            if ($sessIds !== []) {
+                if ($this->table('shift_handovers')) {
+                    $n += $this->supprimerPar('shift_handovers', 'from_session_id', $sessIds);
+                    $n += $this->supprimerPar('shift_handovers', 'to_session_id', $sessIds);
+                }
+                $n += $this->supprimerPar('cash_register_activities', 'cash_register_session_id', $sessIds);
+                $n += $this->supprimerPar('cash_register_disbursements', 'cash_register_session_id', $sessIds);
+                $n += $this->supprimerPar('cash_register_sessions', 'id', $sessIds);
+            }
+        }
+
+        if ($this->table('wallets') && Registre::existe($this->pdo)) {
+            $wIds = $this->ids("SELECT record_id FROM " . Registre::TABLE . " WHERE table_name = 'wallets'");
+            if ($wIds !== []) {
+                $n += $this->supprimerPar('wallet_entries', 'wallet_id', $wIds);
+                $n += $this->supprimerPar('wallets', 'id', $wIds);
+            }
+        }
+
+        if ($n > 0) {
+            $log('purge', "· Ventes réception, caisses & portefeuilles : {$n} ligne(s).", 'info');
+        }
+
+        return $n;
+    }
+
+    private function purgerRh(callable $log): int
+    {
+        if (! $this->table('hr_employees')) {
+            return 0;
+        }
+        $empIds = $this->ids("SELECT id FROM hr_employees WHERE matricule LIKE ?", [HrSeeder::MARQUEUR_MATRICULE . '%']);
+        if ($empIds === []) {
+            return 0;
+        }
+        $n = $this->supprimerPar('hr_employee_histories', 'employee_id', $empIds)
+            + $this->supprimerPar('hr_documents', 'employee_id', $empIds)
+            + $this->supprimerPar('hr_contracts', 'employee_id', $empIds)
+            + $this->supprimerPar('hr_employment_periods', 'employee_id', $empIds)
+            + $this->supprimerPar('hr_employees', 'id', $empIds);
+
+        if ($n > 0) {
+            $log('purge', "· Ressources humaines : {$n} ligne(s).", 'info');
+        }
+
+        return $n;
+    }
+
+    private function purgerAuditLogs(): int
+    {
+        if (! $this->table('audit_logs')) {
+            return 0;
+        }
+
+        return $this->executer("DELETE FROM audit_logs WHERE event_type LIKE 'demo_%'");
     }
 
     private function purgerReservations(callable $log): int
@@ -209,6 +463,9 @@ class Purger
                 );
 
                 if ($factures !== []) {
+                    if ($this->table('invoice_fiscal_events')) {
+                        $n += $this->supprimerPar('invoice_fiscal_events', 'invoice_id', $factures);
+                    }
                     $n += $this->supprimerPar('invoice_items', 'invoice_id', $factures);
                     $n += $this->supprimerPar('invoices', 'id', $factures);
                 }
@@ -273,7 +530,7 @@ class Purger
             return 0;
         }
 
-        $ids = $this->ids('SELECT id FROM housekeeping_assignments WHERE notes = ?', [OperationsSeeder::REPERE_MENAGE]);
+        $ids = $this->ids('SELECT id FROM housekeeping_assignments WHERE notes = ?', [HousekeepingSeeder::REPERE_MENAGE]);
         if ($ids === []) {
             return 0;
         }
@@ -295,7 +552,7 @@ class Purger
             return 0;
         }
 
-        $n = $this->executer('DELETE FROM expenses WHERE notes = ?', [OperationsSeeder::REPERE_CHARGE]);
+        $n = $this->executer('DELETE FROM expenses WHERE notes = ?', [CashAndFinanceSeeder::REPERE_CHARGE]);
         if ($n > 0) {
             $log('purge', "· Charges : {$n} ligne(s).", 'info');
         }
@@ -336,6 +593,10 @@ class Purger
     private const LIBELLES = [
         'room_types'                  => 'catégories de chambres',
         'rooms'                       => 'chambres',
+        'room_images'                 => 'photos chambres',
+        'room_rates'                  => 'tarifs dynamiques',
+        'points_of_sale'              => 'points de vente',
+        'spaces'                      => 'salles & espaces',
         'service_items'               => 'prestations annexes',
         'room_packages'               => 'formules tarifaires',
         'customers'                   => 'clients',
@@ -367,6 +628,7 @@ class Purger
         'room_cost_sheets'            => 'fiches coûts chambres',
         'room_cost_items'             => 'postes coûts chambres',
         'budget_lines'                => 'lignes budgétaires',
+        'forecast_lines'              => 'prévisions budgétaires',
         'role_user'                   => 'rôles du personnel',
         'housekeeping_team_user'      => 'membres des équipes',
         'point_of_sale_user'          => 'rattachements au restaurant',
@@ -480,7 +742,28 @@ class Purger
     /** @return list<array{0: string, 1: string}> */
     private function citationsDe(string $table): array
     {
-        return $this->citations[$table] ??= array_map(
+        if (isset($this->citations[$table])) {
+            return $this->citations[$table];
+        }
+
+        if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $refs = [];
+            $tables = $this->pdo->query("SELECT name FROM sqlite_master WHERE type = 'table'")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($tables as $t) {
+                if ($t === Registre::TABLE) {
+                    continue;
+                }
+                foreach ($this->pdo->query("PRAGMA foreign_key_list(\"{$t}\")")->fetchAll(PDO::FETCH_ASSOC) as $fk) {
+                    if (($fk['table'] ?? '') === $table && ! empty($fk['from'])) {
+                        $refs[] = [$t, $fk['from']];
+                    }
+                }
+            }
+
+            return $this->citations[$table] = $refs;
+        }
+
+        return $this->citations[$table] = array_map(
             fn (array $r) => [$r[0], $r[1]],
             $this->pdo->query(
                 "SELECT enfant.relname, att.attname
@@ -621,11 +904,17 @@ class Purger
     private function table(string $table): bool
     {
         if (!array_key_exists($table, $this->tablesConnues)) {
-            $stmt = $this->pdo->prepare(
-                "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name = ?"
-            );
-            $stmt->execute([$table]);
-            $this->tablesConnues[$table] = $stmt->fetchColumn() !== false;
+            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                $stmt = $this->pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+                $stmt->execute([$table]);
+                $this->tablesConnues[$table] = $stmt->fetchColumn() !== false;
+            } else {
+                $stmt = $this->pdo->prepare(
+                    "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name = ?"
+                );
+                $stmt->execute([$table]);
+                $this->tablesConnues[$table] = $stmt->fetchColumn() !== false;
+            }
         }
 
         return $this->tablesConnues[$table];
@@ -636,12 +925,20 @@ class Purger
         $cle = $table . '.' . $colonne;
 
         if (!array_key_exists($cle, $this->colonnesConnues)) {
-            $stmt = $this->pdo->prepare(
-                "SELECT 1 FROM information_schema.columns
-                 WHERE table_schema='public' AND table_name = ? AND column_name = ?"
-            );
-            $stmt->execute([$table, $colonne]);
-            $this->colonnesConnues[$cle] = $stmt->fetchColumn() !== false;
+            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                $cols = [];
+                foreach ($this->pdo->query("PRAGMA table_info(\"{$table}\")")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $cols[] = $row['name'];
+                }
+                $this->colonnesConnues[$cle] = in_array($colonne, $cols, true);
+            } else {
+                $stmt = $this->pdo->prepare(
+                    "SELECT 1 FROM information_schema.columns
+                     WHERE table_schema='public' AND table_name = ? AND column_name = ?"
+                );
+                $stmt->execute([$table, $colonne]);
+                $this->colonnesConnues[$cle] = $stmt->fetchColumn() !== false;
+            }
         }
 
         return $this->colonnesConnues[$cle];

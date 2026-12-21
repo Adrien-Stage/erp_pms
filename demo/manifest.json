@@ -1,22 +1,25 @@
 {
-    "version": 2,
-    "description": "Jeu de démonstration complet installé dans la base d'un établissement.",
+    "version": 3,
+    "description": "Jeu de données de démonstration modulaire multi-mois : Hôtellerie, RH, Achats/Économat, Restauration, Boutique, Étages, Technique, Trésorerie/Comptabilité SYSCOHADA, Site web & Reprise.",
     "volume": {
-        "customers": 20,
-        "bookings": 20,
-        "restaurant_orders": 20,
-        "shop_orders": 20,
-        "housekeeping_assignments": 20,
-        "stock_items": 79,
-        "expenses": 20
+        "customers": 30,
+        "bookings": 60,
+        "restaurant_orders": 40,
+        "shop_orders": 25,
+        "housekeeping_assignments": 40
     },
     "steps": [
-        { "seeder": "StaffSeeder",       "module": null,           "label": "Personnel de l'hôtel et planning des quarts" },
-        { "seeder": "CustomerSeeder",    "module": null,           "label": "Clients et pièces d'identité" },
-        { "seeder": "HotelSeeder",       "module": null,           "label": "Catégories, chambres, prestations et formules" },
-        { "seeder": "BookingSeeder",     "module": null,           "label": "Réservations, groupe, folios et paiements" },
-        { "seeder": "RestaurantSeeder",  "module": "restaurant",   "label": "Carte, garde-manger, recettes, banquets et commandes" },
-        { "seeder": "ShopSeeder",        "module": "shop",         "label": "Boutique et ventes" },
-        { "seeder": "OperationsSeeder",  "module": null,           "label": "Ménage, mini-bars, dépôts, maintenance, achats, budget et discussions" }
+        { "seeder": "StaffSeeder", "label": "Personnel & planning des quarts" },
+        { "seeder": "HrSeeder", "label": "Ressources humaines & contrats" },
+        { "seeder": "CustomerSeeder", "label": "Clients, partenaires & portefeuilles" },
+        { "seeder": "HotelSeeder", "label": "Chambres, tarifs, formules & salles de fêtes" },
+        { "seeder": "ProcurementStockSeeder", "label": "Achats, économat, réceptions & inventaires" },
+        { "seeder": "BookingSeeder", "label": "Réservations multi-mois, folios, fidélité & ventes réception" },
+        { "seeder": "RestaurantSeeder", "label": "Restaurant, bar, garde-manger, découpes & banquets" },
+        { "seeder": "ShopSeeder", "label": "Boutique & ventes multi-mois" },
+        { "seeder": "HousekeepingSeeder", "label": "Étages, gouvernance, ménage & mini-bars" },
+        { "seeder": "TechniqueSeeder", "label": "Technique & maintenance (DIT)" },
+        { "seeder": "CashAndFinanceSeeder", "label": "Caisses, passations, dépenses, budget & prévisions" },
+        { "seeder": "DiscussionsAuditRecoverySeeder", "label": "Discussions, audit & reprise des données" }
     ]
 }
