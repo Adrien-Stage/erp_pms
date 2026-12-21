@@ -41,13 +41,24 @@ final class Registre
             return;
         }
 
-        $pdo->exec('CREATE TABLE ' . self::TABLE . ' (
-            id BIGSERIAL PRIMARY KEY,
-            table_name VARCHAR(80) NOT NULL,
-            record_id BIGINT NOT NULL,
-            created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-            UNIQUE (table_name, record_id)
-        )');
+        $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'sqlite') {
+            $pdo->exec('CREATE TABLE ' . self::TABLE . ' (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                table_name VARCHAR(80) NOT NULL,
+                record_id BIGINT NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (table_name, record_id)
+            )');
+        } else {
+            $pdo->exec('CREATE TABLE ' . self::TABLE . ' (
+                id BIGSERIAL PRIMARY KEY,
+                table_name VARCHAR(80) NOT NULL,
+                record_id BIGINT NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                UNIQUE (table_name, record_id)
+            )');
+        }
 
         if (self::installationAnterieure($pdo)) {
             self::inscrireLesAnciennes($pdo, $donnees);
@@ -187,6 +198,13 @@ final class Registre
 
     private static function table(PDO $pdo, string $table): bool
     {
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $stmt = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+            $stmt->execute([$table]);
+
+            return $stmt->fetchColumn() !== false;
+        }
+
         $stmt = $pdo->prepare("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ?");
         $stmt->execute([$table]);
 

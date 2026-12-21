@@ -148,6 +148,9 @@ Route::middleware(['auth', 'role:tech_admin'])->prefix('tech')->name('tech.')->g
     Route::post('/establishments/{tenant}/stop', [AdminAuditController::class, 'stopTenant'])->name('establishments.stop');
     Route::post('/establishments/{tenant}/restart', [AdminAuditController::class, 'restartTenant'])->name('establishments.restart');
     Route::post('/establishments/{tenant}/demo-data', [AdminAuditController::class, 'seedDemoData'])->name('establishments.demo-data');
+    Route::post('/establishments/{tenant}/demo-data/estimate', [AdminAuditController::class, 'estimateDemoData'])->name('establishments.demo-data.estimate');
+    Route::post('/establishments/{tenant}/demo-data/config', [AdminAuditController::class, 'saveDemoConfig'])->name('establishments.demo-data.config');
+    Route::get('/establishments/{tenant}/demo-data/runs/{run}', [AdminAuditController::class, 'demoRunStatus'])->name('establishments.demo-data.status');
     Route::delete('/establishments/{tenant}/demo-data', [AdminAuditController::class, 'purgeDemoData'])->name('establishments.demo-data.purge');
     Route::get('/establishments/{tenant}/health', [AdminAuditController::class, 'healthCheckTenant'])->name('establishments.health');
     Route::get('/establishments/{tenant}/versions', [AdminAuditController::class, 'availableVersions'])->name('establishments.versions');

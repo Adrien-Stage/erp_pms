@@ -3,6 +3,7 @@
 namespace Demo\Seeders;
 
 use Demo\Registre;
+use Demo\Support\DemoContext;
 use PDO;
 
 /**
@@ -31,7 +32,16 @@ abstract class AbstractModuleSeeder
         protected PDO $pdo,
         protected array $data,
         protected array $volume,
+        protected ?DemoContext $ctx = null,
     ) {}
+
+    protected function context(): DemoContext
+    {
+        return $this->ctx ??= new DemoContext(
+            \Demo\Config\DemoConfiguration::defaults(),
+            ['hotel', 'restaurant', 'shop', 'housekeeping', 'technique', 'rh', 'discussions', 'analytics', 'ledger', 'website'],
+        );
+    }
 
     /**
      * Module qui doit être actif pour que cette étape tourne.
@@ -143,6 +153,13 @@ abstract class AbstractModuleSeeder
     /** La table existe-t-elle dans cet établissement ? */
     protected function tableExists(string $table): bool
     {
+        if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $stmt = $this->pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+            $stmt->execute([$table]);
+
+            return $stmt->fetchColumn() !== false;
+        }
+
         $stmt = $this->pdo->prepare(
             "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ?"
         );
@@ -258,12 +275,21 @@ abstract class AbstractModuleSeeder
     private function colonnes(string $table): array
     {
         if (!isset($this->colonnesConnues[$table])) {
-            $stmt = $this->pdo->prepare(
-                "SELECT column_name FROM information_schema.columns
-                 WHERE table_schema = 'public' AND table_name = ?"
-            );
-            $stmt->execute([$table]);
-            $this->colonnesConnues[$table] = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                $stmt = $this->pdo->query("PRAGMA table_info(\"{$table}\")");
+                $cols = [];
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $cols[] = $row['name'];
+                }
+                $this->colonnesConnues[$table] = $cols;
+            } else {
+                $stmt = $this->pdo->prepare(
+                    "SELECT column_name FROM information_schema.columns
+                     WHERE table_schema = 'public' AND table_name = ?"
+                );
+                $stmt->execute([$table]);
+                $this->colonnesConnues[$table] = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            }
         }
 
         return $this->colonnesConnues[$table];

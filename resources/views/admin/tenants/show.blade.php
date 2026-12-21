@@ -1483,14 +1483,42 @@
                     @endif
 
                     {{-- Données de démonstration --}}
-                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden">
-                        <div class="px-6 py-4 border-b border-[#E4E4E7]">
-                            <h3 class="text-sm font-bold text-[#121316]">Données de démonstration</h3>
-                            <p class="text-[10px] text-[#52525B] mt-0.5">
-                                Peuple l'établissement d'environ 20 enregistrements fictifs par module actif —
-                                clients, chambres, réservations, folios, commandes, stock et charges
-                            </p>
+                    <div class="bg-white rounded-xl border border-[#E4E4E7] overflow-hidden"
+                         x-data="demoConfigModal({
+                             initialConfig: @js($demoConfig ?? \Demo\Config\DemoConfiguration::forTenant($tenant)),
+                             profiles: @js($demoProfiles ?? \Demo\Config\DemoConfiguration::profiles()),
+                             initialEstimate: @js($demoEstimate ?? []),
+                             activeModules: @js($demoActiveModules ?? ['hotel']),
+                             estimateUrl: @js(route('tech.establishments.demo-data.estimate', $tenant)),
+                             saveUrl: @js(route('tech.establishments.demo-data.config', $tenant)),
+                             installUrl: @js(route('tech.establishments.demo-data', $tenant)),
+                             statusUrlTemplate: @js(route('tech.establishments.demo-data.status', [$tenant, '__RUN__'])),
+                             csrf: @js(csrf_token()),
+                             activeRun: @js($demoActiveRun ? [
+                                 'id' => $demoActiveRun->id,
+                                 'status' => $demoActiveRun->status,
+                                 'progress' => $demoActiveRun->progress,
+                                 'current_step' => $demoActiveRun->current_step,
+                                 'logs' => $demoActiveRun->logs ?? [],
+                                 'status_url' => route('tech.establishments.demo-data.status', [$tenant, $demoActiveRun]),
+                             ] : null),
+                         })">
+                        <div class="px-6 py-4 border-b border-[#E4E4E7] flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-[#121316]">Données de démonstration</h3>
+                                <p class="text-[10px] text-[#52525B] mt-0.5">
+                                    Génère un jeu cohérent mois par mois depuis le 1er janvier selon la capacité saisie et les modules activés
+                                </p>
+                            </div>
+                            @if(!empty($tenant->settings['demo_config']))
+                                <span class="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[10px] font-semibold text-[#52525B]">
+                                    Profil enregistré :
+                                    {{ $demoProfiles[$tenant->settings['demo_config']['profile'] ?? '']['label'] ?? 'Personnalisé' }}
+                                    · Graine {{ $tenant->settings['demo_config']['seed'] ?? '—' }}
+                                </span>
+                            @endif
                         </div>
+
                         <div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                             <div class="text-xs space-y-1.5">
                                 @if($demoDataInstalled)
@@ -1499,8 +1527,7 @@
                                         <span class="font-semibold text-slate-700">Jeu de démonstration déjà présent</span>
                                     </div>
                                     <p class="text-[10px] text-[#52525B] leading-relaxed max-w-lg">
-                                        Relancer l'action ne crée aucun doublon : seuls les enregistrements manquants
-                                        sont ajoutés. Utile après l'activation d'un nouveau module.
+                                        Ouvrez la modale pour ajuster les capacités, modifier la graine ou compléter après activation d'un nouveau module.
                                     </p>
                                 @else
                                     <div class="flex items-center gap-2">
@@ -1508,38 +1535,18 @@
                                         <span class="font-semibold text-slate-700">Aucune donnée de démonstration</span>
                                     </div>
                                     <p class="text-[10px] text-amber-700 leading-relaxed max-w-lg font-medium">
-                                        Ces données se mêlent aux données réelles : à réserver aux établissements
-                                        de démonstration ou de formation. Le retrait reste possible ensuite, mais
-                                        épargne tout ce qui aura servi entre-temps.
+                                        Ces données se mêlent aux données réelles : à réserver aux établissements de démonstration ou de formation. La désinstallation reste propre grâce au registre.
                                     </p>
                                 @endif
                             </div>
 
-                            {{-- Mêmes classes que les autres boutons d'action de cet
-                                 écran : la feuille de style compilée ne contient que
-                                 les utilitaires déjà employés dans le projet, et une
-                                 teinte inédite laisserait un bouton sans fond — donc
-                                 un libellé blanc sur blanc, invisible. --}}
                             @if($tenant->docker_status === 'running')
                                 <div class="shrink-0 flex items-center gap-2">
-                                    <form method="POST" action="{{ route('tech.establishments.demo-data', $tenant) }}"
-                                          x-data="{ envoi: false }"
-                                          @submit="envoi = true">
-                                        @csrf
-                                        <button type="submit"
-                                                :disabled="envoi"
-                                                class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
-                                            <span x-show="!envoi">
-                                                {{ $demoDataInstalled ? 'Compléter le jeu' : 'Installer les données' }}
-                                            </span>
-                                            <span x-show="envoi" style="display:none;">Installation…</span>
-                                        </button>
-                                    </form>
+                                    <button type="button" @click="openModal()"
+                                            class="shrink-0 rounded-lg bg-[#121316] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7122FA] transition cursor-pointer">
+                                        {{ $demoDataInstalled ? 'Régénérer / Compléter le jeu' : 'Installer le jeu de données' }}
+                                    </button>
 
-                                    {{-- Purge : proposée seulement s'il y a quelque chose à
-                                         retirer, et confirmée en deux temps. Une suppression
-                                         dans une base en service ne doit pas tenir à un clic
-                                         mal placé. --}}
                                     @if($demoDataInstalled)
                                         <form method="POST" action="{{ route('tech.establishments.demo-data.purge', $tenant) }}"
                                               x-data="{ confirme: false, envoi: false }"
@@ -1573,6 +1580,453 @@
                                 </span>
                             @endif
                         </div>
+
+                        {{-- Modale de paramétrage de capacité & progression --}}
+                        <div x-show="open" x-cloak style="display:none;"
+                             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
+                             @keydown.escape.window="if (!installing) open = false">
+                            <div class="bg-white rounded-2xl border border-[#E4E4E7] shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
+                                 @click.stop>
+                                <div class="px-6 py-4 border-b border-[#E4E4E7] flex items-center justify-between bg-[#FAFAFA]">
+                                    <div>
+                                        <h4 class="text-sm font-bold text-[#121316]">
+                                            Paramétrage du jeu de démonstration — {{ $tenant->name }}
+                                        </h4>
+                                        <p class="text-[11px] text-[#52525B] mt-0.5">
+                                            Modules actifs pris en compte :
+                                            <span class="font-mono text-[#121316]">{{ implode(', ', $demoActiveModules ?? ['hotel']) }}</span>
+                                        </p>
+                                    </div>
+                                    <button type="button" @click="if (!installing) open = false"
+                                            class="text-[#52525B] hover:text-[#121316] text-xs font-bold px-2 py-1 rounded cursor-pointer">
+                                        Fermer
+                                    </button>
+                                </div>
+
+                                <div class="p-6 overflow-y-auto space-y-6 text-xs">
+                                    {{-- Profils prédéfinis --}}
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-[#52525B] mb-2">
+                                            1. Profil prédéfini
+                                        </label>
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <template x-for="(p, key) in profiles" :key="key">
+                                                <button type="button"
+                                                        @click="applyProfile(key)"
+                                                        class="text-left rounded-xl border p-3 transition cursor-pointer"
+                                                        :class="form.profile === key ? 'border-[#7122FA] bg-[#7122FA]/5 ring-1 ring-[#7122FA]' : 'border-[#E4E4E7] hover:border-slate-300'">
+                                                    <div class="font-bold text-[#121316]" x-text="p.label"></div>
+                                                    <div class="text-[10px] text-[#52525B] mt-1 leading-snug" x-text="p.description"></div>
+                                                </button>
+                                            </template>
+                                        </div>
+                                        <div x-show="form.profile === 'custom'" class="mt-2 text-[11px] font-semibold text-[#7122FA]">
+                                            Profil personnalisé actif
+                                        </div>
+                                    </div>
+
+                                    {{-- Capacité Chambres --}}
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <label class="text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
+                                                2. Capacité d'hébergement (chambres par standard)
+                                            </label>
+                                            <span class="text-[11px] font-mono font-bold text-[#121316]">
+                                                Total : <span x-text="totalRooms()"></span> chambre(s)
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Standard</label>
+                                                <input type="number" min="0" max="200" x-model.number="form.rooms_standard" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Confort</label>
+                                                <input type="number" min="0" max="150" x-model.number="form.rooms_comfort" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Suite junior</label>
+                                                <input type="number" min="0" max="80" x-model.number="form.rooms_junior_suite" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Suite présidentielle</label>
+                                                <input type="number" min="0" max="30" x-model.number="form.rooms_presidential_suite" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Restauration, Salles & Boutique --}}
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <label class="text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
+                                                3. Restauration, Salles &amp; Points de vente
+                                            </label>
+                                            <span x-show="!hasModule('restaurant')" class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+                                                Module Restaurant inactif (aucune donnée restaurant générée)
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Restaurants</label>
+                                                <input type="number" min="0" max="10" x-model.number="form.restaurants_count" @input="onFieldEdit()"
+                                                       :disabled="!hasModule('restaurant')"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono disabled:bg-slate-100">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Salles de banquet</label>
+                                                <input type="number" min="0" max="15" x-model.number="form.banquet_halls_count" @input="onFieldEdit()"
+                                                       :disabled="!hasModule('restaurant')"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono disabled:bg-slate-100">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Bars</label>
+                                                <input type="number" min="0" max="15" x-model.number="form.bars_count" @input="onFieldEdit()"
+                                                       :disabled="!hasModule('restaurant')"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono disabled:bg-slate-100">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Cuisines</label>
+                                                <input type="number" min="0" max="10" x-model.number="form.kitchens_count" @input="onFieldEdit()"
+                                                       :disabled="!hasModule('restaurant')"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono disabled:bg-slate-100">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Salles de fêtes</label>
+                                                <input type="number" min="0" max="10" x-model.number="form.event_halls_count" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Boutiques</label>
+                                                <input type="number" min="0" max="5" x-model.number="form.shops_count" @input="onFieldEdit()"
+                                                       :disabled="!hasModule('shop')"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono disabled:bg-slate-100">
+                                            </div>
+                                        </div>
+                                        <p class="text-[10px] text-[#52525B] mt-1.5">
+                                            Les bars, cuisines et salles de banquet sont rattachés aux restaurants ; les salles de fêtes sont créées en espaces polyvalents.
+                                        </p>
+                                    </div>
+
+                                    {{-- Paramètres réalistes & Reproductibilité --}}
+                                    <div>
+                                        <label class="block text-[11px] font-bold uppercase tracking-wider text-[#52525B] mb-2">
+                                            4. Période, réalisme &amp; graine
+                                        </label>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Début historique</label>
+                                                <input type="date" x-model="form.start_date" @change="refreshEstimate()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Occupation cible (%)</label>
+                                                <input type="number" min="10" max="95" x-model.number="form.target_occupancy" @input="onFieldEdit()"
+                                                       class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs font-mono">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Standing tarifaire</label>
+                                                <select x-model="form.standing" @change="refreshEstimate()"
+                                                        class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs">
+                                                    <option value="economic">Économique</option>
+                                                    <option value="standard">Standard</option>
+                                                    <option value="premium">Haut de gamme</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Cas limites</label>
+                                                <select x-model="form.edge_cases" @change="refreshEstimate()"
+                                                        class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-xs">
+                                                    <option value="minimal">Minimal (≈ 5 %)</option>
+                                                    <option value="realistic">Réaliste (≈ 12 %)</option>
+                                                    <option value="intense">Intense (≈ 25 %)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-medium text-[#121316] mb-1">Graine (seed)</label>
+                                                <div class="flex gap-1">
+                                                    <input type="number" min="1" max="2147483647" x-model.number="form.seed" @input="refreshEstimate()"
+                                                           class="w-full rounded-lg border border-[#E4E4E7] px-2.5 py-2 text-xs font-mono">
+                                                    <button type="button" @click="rollSeed()" title="Nouvelle graine aléatoire"
+                                                            class="rounded-lg border border-[#E4E4E7] px-2.5 py-2 text-[11px] font-bold hover:bg-[#F3F4F6] cursor-pointer">
+                                                        ↻
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Erreurs de validation --}}
+                                    <div x-show="errors.length > 0" class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 space-y-1">
+                                        <div class="font-bold">Paramètres invalides :</div>
+                                        <ul class="list-disc pl-4 space-y-0.5">
+                                            <template x-for="err in errors" :key="err">
+                                                <li x-text="err"></li>
+                                            </template>
+                                        </ul>
+                                    </div>
+
+                                    {{-- Estimation du volume avant lancement --}}
+                                    <div class="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#121316]">
+                                                Volume prévu sur la période (<span x-text="estimate.days || 0"></span> j)
+                                            </span>
+                                            <span class="text-xs font-mono font-bold text-[#7122FA]">
+                                                ≈ <span x-text="(estimate.total_records || 0).toLocaleString('fr-FR')"></span> enregistrements
+                                            </span>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                                            <div class="bg-white border border-[#E4E4E7] rounded-lg p-2">
+                                                <div class="text-[#52525B]">Réservations / Nuitées</div>
+                                                <div class="font-mono font-bold text-[#121316]" x-text="`${estimate.bookings || 0} / ${estimate.estimated_occupied_nights || 0}`"></div>
+                                            </div>
+                                            <div class="bg-white border border-[#E4E4E7] rounded-lg p-2">
+                                                <div class="text-[#52525B]">Clients / Personnel</div>
+                                                <div class="font-mono font-bold text-[#121316]" x-text="`${estimate.customers || 0} / ${estimate.staff || 0}`"></div>
+                                            </div>
+                                            <div class="bg-white border border-[#E4E4E7] rounded-lg p-2">
+                                                <div class="text-[#52525B]">Resto &amp; Banquets / Boutique</div>
+                                                <div class="font-mono font-bold text-[#121316]" x-text="`${(estimate.restaurant_orders || 0) + (estimate.banquets || 0)} / ${estimate.shop_orders || 0}`"></div>
+                                            </div>
+                                            <div class="bg-white border border-[#E4E4E7] rounded-lg p-2">
+                                                <div class="text-[#52525B]">Caisses / Écritures GL</div>
+                                                <div class="font-mono font-bold text-[#121316]" x-text="`${estimate.cash_sessions || 0} / ${estimate.ledger_entries || 0}`"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Suivi d'exécution en direct --}}
+                                    <div x-show="runStatus !== null" class="rounded-xl border border-[#E4E4E7] bg-white p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-[#121316]" x-text="runStep || 'Traitement…'"></span>
+                                            <span class="font-mono font-bold text-[#7122FA]" x-text="`${runProgress}%`"></span>
+                                        </div>
+                                        <div class="w-full h-2.5 bg-[#F3F4F6] rounded-full overflow-hidden">
+                                            <div class="h-full transition-all duration-300"
+                                                 :class="runStatus === 'failed' ? 'bg-red-600' : (runStatus === 'completed' ? 'bg-emerald-500' : 'bg-[#7122FA]')"
+                                                 :style="`width: ${runProgress}%`"></div>
+                                        </div>
+                                        <div x-show="runError" class="text-xs text-red-600 font-semibold" x-text="runError"></div>
+                                        <div class="max-h-40 overflow-y-auto bg-[#121316] text-slate-200 rounded-lg p-3 font-mono text-[10px] space-y-1">
+                                            <template x-for="(item, idx) in runLogs" :key="idx">
+                                                <div>
+                                                    <span class="text-slate-400" x-text="`[${item.at || '--:--'}]`"></span>
+                                                    <span x-text="item.message"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="px-6 py-4 border-t border-[#E4E4E7] bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-3">
+                                    <span x-show="savedNotice" class="text-[11px] font-semibold text-emerald-700" x-text="savedNotice"></span>
+                                    <div class="ml-auto flex items-center gap-2">
+                                        <button type="button" @click="if (!installing) open = false" :disabled="installing"
+                                                class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-bold text-[#121316] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer">
+                                            Annuler
+                                        </button>
+                                        <button type="button" @click="saveOnly()" :disabled="installing || saving"
+                                                class="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-bold text-[#121316] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer">
+                                            <span x-text="saving ? 'Enregistrement…' : 'Enregistrer les paramètres'"></span>
+                                        </button>
+                                        <button type="button" @click="startInstall()" :disabled="installing || errors.length > 0"
+                                                class="rounded-lg bg-[#121316] px-5 py-2 text-xs font-bold text-white hover:bg-[#7122FA] disabled:opacity-50 transition cursor-pointer">
+                                            <span x-show="!installing">{{ $demoDataInstalled ? 'Régénérer / Compléter' : 'Lancer la génération' }}</span>
+                                            <span x-show="installing">Génération en cours…</span>
+                                        </button>
+                                        <button type="button" x-show="runStatus === 'completed'" @click="window.location.reload()"
+                                                class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">
+                                            Actualiser la fiche
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            function demoConfigModal(cfg) {
+                                return {
+                                    open: false,
+                                    form: { ...cfg.initialConfig },
+                                    profiles: cfg.profiles || {},
+                                    estimate: cfg.initialEstimate || {},
+                                    activeModules: cfg.activeModules || ['hotel'],
+                                    errors: [],
+                                    savedNotice: '',
+                                    saving: false,
+                                    installing: false,
+                                    runStatus: cfg.activeRun ? cfg.activeRun.status : null,
+                                    runProgress: cfg.activeRun ? cfg.activeRun.progress : 0,
+                                    runStep: cfg.activeRun ? cfg.activeRun.current_step : '',
+                                    runLogs: cfg.activeRun ? cfg.activeRun.logs : [],
+                                    runError: '',
+                                    pollTimer: null,
+                                    estimateTimer: null,
+
+                                    init() {
+                                        if (cfg.activeRun && ['pending', 'running'].includes(cfg.activeRun.status)) {
+                                            this.open = true;
+                                            this.installing = true;
+                                            this.pollStatus(cfg.activeRun.status_url);
+                                        }
+                                    },
+                                    hasModule(mod) {
+                                        return this.activeModules.includes(mod);
+                                    },
+                                    totalRooms() {
+                                        return (Number(this.form.rooms_standard) || 0)
+                                            + (Number(this.form.rooms_comfort) || 0)
+                                            + (Number(this.form.rooms_junior_suite) || 0)
+                                            + (Number(this.form.rooms_presidential_suite) || 0);
+                                    },
+                                    openModal() {
+                                        this.open = true;
+                                        this.savedNotice = '';
+                                        this.refreshEstimate();
+                                    },
+                                    applyProfile(key) {
+                                        const p = this.profiles[key];
+                                        if (!p) return;
+                                        this.form.profile = key;
+                                        this.form.rooms_standard = p.rooms_standard;
+                                        this.form.rooms_comfort = p.rooms_comfort;
+                                        this.form.rooms_junior_suite = p.rooms_junior_suite;
+                                        this.form.rooms_presidential_suite = p.rooms_presidential_suite;
+                                        this.form.restaurants_count = this.hasModule('restaurant') ? p.restaurants_count : 0;
+                                        this.form.banquet_halls_count = this.hasModule('restaurant') ? p.banquet_halls_count : 0;
+                                        this.form.bars_count = this.hasModule('restaurant') ? p.bars_count : 0;
+                                        this.form.kitchens_count = this.hasModule('restaurant') ? p.kitchens_count : 0;
+                                        this.form.event_halls_count = p.event_halls_count;
+                                        this.form.shops_count = this.hasModule('shop') ? p.shops_count : 0;
+                                        this.form.target_occupancy = p.target_occupancy;
+                                        this.form.standing = p.standing;
+                                        this.form.edge_cases = p.edge_cases;
+                                        this.refreshEstimate();
+                                    },
+                                    onFieldEdit() {
+                                        this.form.profile = 'custom';
+                                        clearTimeout(this.estimateTimer);
+                                        this.estimateTimer = setTimeout(() => this.refreshEstimate(), 250);
+                                    },
+                                    rollSeed() {
+                                        this.form.seed = Math.floor(100000 + Math.random() * 900000);
+                                        this.refreshEstimate();
+                                    },
+                                    async refreshEstimate() {
+                                        this.errors = [];
+                                        try {
+                                            const res = await fetch(cfg.estimateUrl, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': cfg.csrf,
+                                                },
+                                                body: JSON.stringify(this.form),
+                                            });
+                                            const data = await res.json();
+                                            if (!res.ok) {
+                                                this.errors = Object.values(data.errors || {}).flat();
+                                                return;
+                                            }
+                                            this.estimate = data.estimate || {};
+                                        } catch (e) {
+                                            this.errors = ['Erreur lors du calcul de l’estimation.'];
+                                        }
+                                    },
+                                    async saveOnly() {
+                                        this.saving = true;
+                                        this.savedNotice = '';
+                                        this.errors = [];
+                                        try {
+                                            const res = await fetch(cfg.saveUrl, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': cfg.csrf,
+                                                },
+                                                body: JSON.stringify(this.form),
+                                            });
+                                            const data = await res.json();
+                                            if (!res.ok) {
+                                                this.errors = Object.values(data.errors || {}).flat();
+                                                return;
+                                            }
+                                            this.estimate = data.estimate || this.estimate;
+                                            this.savedNotice = 'Paramètres sauvegardés.';
+                                        } finally {
+                                            this.saving = false;
+                                        }
+                                    },
+                                    async startInstall() {
+                                        this.installing = true;
+                                        this.errors = [];
+                                        this.runError = '';
+                                        this.savedNotice = '';
+                                        this.runStatus = 'pending';
+                                        this.runProgress = 0;
+                                        this.runStep = 'Initialisation…';
+                                        this.runLogs = [];
+
+                                        try {
+                                            const res = await fetch(cfg.installUrl, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': cfg.csrf,
+                                                },
+                                                body: JSON.stringify(this.form),
+                                            });
+                                            const data = await res.json();
+                                            if (!res.ok) {
+                                                this.installing = false;
+                                                this.runStatus = null;
+                                                this.errors = data.errors ? Object.values(data.errors).flat() : [data.message || 'Erreur de lancement.'];
+                                                return;
+                                            }
+                                            if (data.status === 'completed') {
+                                                this.runStatus = 'completed';
+                                                this.runProgress = 100;
+                                                this.installing = false;
+                                                return;
+                                            }
+                                            this.pollStatus(data.status_url);
+                                        } catch (e) {
+                                            this.installing = false;
+                                            this.runStatus = 'failed';
+                                            this.runError = 'Connexion interrompue pendant le lancement.';
+                                        }
+                                    },
+                                    pollStatus(url) {
+                                        clearInterval(this.pollTimer);
+                                        const check = async () => {
+                                            try {
+                                                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                                                if (!res.ok) return;
+                                                const data = await res.json();
+                                                this.runStatus = data.status;
+                                                this.runProgress = data.progress ?? 0;
+                                                this.runStep = data.current_step ?? '';
+                                                this.runLogs = data.logs || [];
+                                                this.runError = data.error_message || '';
+                                                if (data.status === 'completed' || data.status === 'failed') {
+                                                    clearInterval(this.pollTimer);
+                                                    this.installing = false;
+                                                }
+                                            } catch (_) {}
+                                        };
+                                        check();
+                                        this.pollTimer = setInterval(check, 1200);
+                                    },
+                                };
+                            }
+                        </script>
 
                         {{-- Le personnel de démonstration et ses accès : un compte
                              par poste, pour montrer ce que chacun voit et fait. --}}
