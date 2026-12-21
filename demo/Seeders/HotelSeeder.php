@@ -292,13 +292,14 @@ class HotelSeeder extends AbstractModuleSeeder
 
                 foreach ($sheet['items'] ?? [] as $itemRang => $item) {
                     $this->insert('room_cost_items', array_merge([
-                        'room_cost_sheet_id' => $sheetId,
+                        'room_type_id' => $rtId,
                         'category' => $item['category'],
                         'label' => $item['label'],
                         'basis' => $item['basis'],
                         'quantity' => $item['quantity'],
                         'unit_cost' => (int) $item['unit_cost'] * 100,
                         'sort_order' => $itemRang,
+                        'is_active' => true,
                     ], $this->timestamps()));
                     $crees++;
                 }
