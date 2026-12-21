@@ -3,6 +3,7 @@
 namespace Demo\Seeders;
 
 use Demo\Registre;
+use Demo\Support\DemoContext;
 
 /**
  * Restauration multi-points de vente (restaurants + bars/cuisines rattachés +
@@ -137,7 +138,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
     }
 
     /** @return array{restaurants: list<int>} */
-    private function ensurePointsOfSale(\Demo\Support\DemoContext $ctx, int &$crees): array
+    private function ensurePointsOfSale(DemoContext $ctx, int &$crees): array
     {
         if (! $this->tableExists('points_of_sale')) {
             return ['restaurants' => []];
@@ -159,9 +160,9 @@ class RestaurantSeeder extends AbstractModuleSeeder
             if (isset($existingRestos[$i])) {
                 $posId = $existingRestos[$i];
             } else {
-                $name = $restoNames[$i] ?? ('Restaurant ' . ($i + 1));
-                $slug = 'demo-resto-' . ($i + 1);
-                $code = 'RST' . ($i + 1);
+                $name = $restoNames[$i] ?? ('Restaurant '.($i + 1));
+                $slug = 'demo-resto-'.($i + 1);
+                $code = 'RST'.($i + 1);
                 $services = ['salle', 'stock'];
                 if ($kitchensTarget > $i) {
                     $services[] = 'cuisine';
@@ -176,7 +177,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     'kind' => 'restauration',
                     'services' => $this->json($services),
                     'service_modes' => $this->json(['dine_in', 'takeaway', 'room_service']),
-                    'series_prefix' => 'R' . ($i + 1),
+                    'series_prefix' => 'R'.($i + 1),
                     'is_active' => true,
                     'sort_order' => $i + 1,
                 ], $this->timestamps()));
@@ -188,16 +189,16 @@ class RestaurantSeeder extends AbstractModuleSeeder
 
         // Bars / cuisines excédentaires au-delà du nombre de restaurants -> POS dédiés
         for ($b = $restosTarget; $b < $barsTarget; $b++) {
-            $slug = 'demo-bar-' . ($b + 1);
+            $slug = 'demo-bar-'.($b + 1);
             if ($this->findId('points_of_sale', ['slug' => $slug]) === null) {
                 $this->insert('points_of_sale', array_merge([
-                    'code' => 'BAR' . ($b + 1),
-                    'name' => 'Lounge Bar #' . ($b + 1),
+                    'code' => 'BAR'.($b + 1),
+                    'name' => 'Lounge Bar #'.($b + 1),
                     'slug' => $slug,
                     'kind' => 'restauration',
                     'services' => $this->json(['bar', 'stock']),
                     'service_modes' => $this->json(['dine_in', 'room_service']),
-                    'series_prefix' => 'B' . ($b + 1),
+                    'series_prefix' => 'B'.($b + 1),
                     'is_active' => true,
                     'sort_order' => 20 + $b,
                 ], $this->timestamps()));
@@ -205,16 +206,16 @@ class RestaurantSeeder extends AbstractModuleSeeder
             }
         }
         for ($k = $restosTarget; $k < $kitchensTarget; $k++) {
-            $slug = 'demo-cuisine-' . ($k + 1);
+            $slug = 'demo-cuisine-'.($k + 1);
             if ($this->findId('points_of_sale', ['slug' => $slug]) === null) {
                 $this->insert('points_of_sale', array_merge([
-                    'code' => 'CUI' . ($k + 1),
-                    'name' => 'Cuisine Centrale #' . ($k + 1),
+                    'code' => 'CUI'.($k + 1),
+                    'name' => 'Cuisine Centrale #'.($k + 1),
                     'slug' => $slug,
                     'kind' => 'restauration',
                     'services' => $this->json(['cuisine', 'stock']),
                     'service_modes' => $this->json(['dine_in', 'takeaway']),
-                    'series_prefix' => 'C' . ($k + 1),
+                    'series_prefix' => 'C'.($k + 1),
                     'is_active' => true,
                     'sort_order' => 30 + $k,
                 ], $this->timestamps()));
@@ -226,12 +227,12 @@ class RestaurantSeeder extends AbstractModuleSeeder
         if ($banquetsTarget > 0 && $this->tableExists('spaces') && $posIds !== []) {
             $hallNames = ['Salon Banquet Baleng', 'Salle Royale Banquet', 'Espace Réception Jardin', 'Salon Privé VIP'];
             for ($h = 0; $h < $banquetsTarget; $h++) {
-                $slug = 'demo-banquet-hall-' . ($h + 1);
+                $slug = 'demo-banquet-hall-'.($h + 1);
                 $spaceId = $this->findId('spaces', ['slug' => $slug]);
                 if ($spaceId === null) {
                     $ownerPosId = $posIds[$h % count($posIds)];
                     $spaceId = $this->insert('spaces', array_merge([
-                        'name' => $hallNames[$h] ?? ('Salle Banquet #' . ($h + 1)),
+                        'name' => $hallNames[$h] ?? ('Salle Banquet #'.($h + 1)),
                         'slug' => $slug,
                         'capacity' => 80 + ($h * 40),
                         'point_of_sale_id' => $ownerPosId,
@@ -267,7 +268,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
         }
     }
 
-    private function commandesMultiMois(\Demo\Support\DemoContext $ctx, array $r, array $allMenuItemsByPos): int
+    private function commandesMultiMois(DemoContext $ctx, array $r, array $allMenuItemsByPos): int
     {
         $crees = 0;
         $rng = $ctx->rng;
@@ -275,12 +276,12 @@ class RestaurantSeeder extends AbstractModuleSeeder
         $posIds = array_keys($allMenuItemsByPos);
 
         $serveurs = array_values(array_filter([
-            $this->userIdByEmail('kevin.wandji@' . StaffSeeder::DOMAINE, false),
-            $this->userIdByEmail('laure.mbouda@' . StaffSeeder::DOMAINE, false),
-            $this->userIdByEmail('arnaud.simo@' . StaffSeeder::DOMAINE, false),
+            $this->userIdByEmail('kevin.wandji@'.StaffSeeder::DOMAINE, false),
+            $this->userIdByEmail('laure.mbouda@'.StaffSeeder::DOMAINE, false),
+            $this->userIdByEmail('arnaud.simo@'.StaffSeeder::DOMAINE, false),
         ]));
-        $caissier = $this->userIdByEmail('carine.moukoko@' . StaffSeeder::DOMAINE) ?? $this->anyUserId();
-        $chefResto = $this->userIdByEmail('serge.djomo@' . StaffSeeder::DOMAINE) ?? $caissier;
+        $caissier = $this->userIdByEmail('carine.moukoko@'.StaffSeeder::DOMAINE) ?? $this->anyUserId();
+        $chefResto = $this->userIdByEmail('serge.djomo@'.StaffSeeder::DOMAINE) ?? $caissier;
 
         $deja = $this->count('restaurant_customer_orders', 'notes = ?', [self::REPERE_COMMANDE]);
         $sejourEnCours = $this->sejourEnCours();
@@ -308,7 +309,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     $lignes[] = ['plat' => $plat, 'qte' => $qte];
                     $total += $plat['price'] * $qte;
                 }
-                $quand = $timeline->today->format('Y-m-d ') . $spec['heure'];
+                $quand = $timeline->today->format('Y-m-d ').$spec['heure'];
                 $serveur = $serveurs !== [] ? $serveurs[$idx % count($serveurs)] : $caissier;
                 $bookingLink = ($spec['room_charge'] && $sejourEnCours !== null) ? $sejourEnCours : null;
 
@@ -342,7 +343,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 $dayOffset = $rng->int(0, max(0, (int) $m['start']->diffInDays($m['end']->greaterThan($yesterday) ? $yesterday : $m['end'])));
                 $orderDate = $m['start']->addDays($dayOffset);
                 $hour = $rng->pickWeighted([12 => 30, 13 => 25, 19 => 20, 20 => 15, 21 => 10]);
-                $quand = $orderDate->format('Y-m-d ') . sprintf('%02d:%02d:00', $hour, $rng->int(0, 55));
+                $quand = $orderDate->format('Y-m-d ').sprintf('%02d:%02d:00', $hour, $rng->int(0, 55));
 
                 $lignes = [];
                 $total = 0;
@@ -461,16 +462,19 @@ class RestaurantSeeder extends AbstractModuleSeeder
 
         foreach ($lignes as $ligne) {
             $isBeverage = ($ligne['plat']['type'] ?? 'food') === 'drink';
+            $estPret = in_array($statut, ['ready', 'served'], true);
+            $unitPrice = (int) $ligne['plat']['price'];
+            $qty = (float) $ligne['qte'];
             $this->insert('restaurant_customer_order_items', array_merge([
                 'restaurant_customer_order_id' => $commandeId,
-                'restaurant_menu_item_id' => $ligne['plat']['id'],
+                'menu_item_id' => $ligne['plat']['id'],
                 'item_name' => $ligne['plat']['name'],
-                'unit_price' => $ligne['plat']['price'],
-                'quantity' => $ligne['qte'],
-                'item_total' => $ligne['plat']['price'] * $ligne['qte'],
+                'unit_price' => $unitPrice,
+                'quantity' => $qty,
+                'total_price' => (int) round($unitPrice * $qty),
+                'station' => $isBeverage ? 'bar' : 'cuisine',
+                'ready_at' => $estPret ? $quand : null,
                 'is_beverage' => $isBeverage,
-                'station_status' => in_array($statut, ['ready', 'served'], true) ? 'ready' : ($statut === 'preparing' ? 'preparing' : 'pending'),
-                'kitchen_status' => $isBeverage ? null : (in_array($statut, ['ready', 'served'], true) ? 'ready' : 'preparing'),
             ], $this->timestamps($quand)));
             $crees++;
         }
@@ -607,12 +611,12 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 }
             }
             if ($lines !== []) {
+                $format = (string) ($drink['format'] ?? $drink['serving_mode'] ?? 'bottle');
                 $this->insert('restaurant_bar_drinks', array_merge([
                     'restaurant_menu_item_id' => $menuId,
-                    'point_of_sale_id' => $posId,
-                    'serving_mode' => $drink['serving_mode'] ?? 'bottle',
-                    'lines' => $this->json($lines),
-                    'is_active' => true,
+                    'format' => $format,
+                    'ingredients' => $this->json($lines),
+                    'instructions' => $drink['instructions'] ?? null,
                 ], $this->timestamps()));
                 $crees++;
             }
@@ -621,7 +625,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
         return $crees;
     }
 
-    private function barBottles(\Demo\Support\DemoContext $ctx, int $posId): int
+    private function barBottles(DemoContext $ctx, int $posId): int
     {
         if (! $this->tableExists('restaurant_bar_bottles') || ! $this->tableExists('service_stores')) {
             return 0;
@@ -643,20 +647,20 @@ class RestaurantSeeder extends AbstractModuleSeeder
             'capacity_ml' => 750,
             'remaining_ml' => 450,
             'opening_cost' => (int) $spiritItem['average_cost'],
-            'opened_by' => $this->userIdByEmail('nadia.bello@' . StaffSeeder::DOMAINE) ?? $this->anyUserId(),
+            'opened_by' => $this->userIdByEmail('nadia.bello@'.StaffSeeder::DOMAINE) ?? $this->anyUserId(),
             'opening_key' => $openingKey,
         ], $this->timestamps($ctx->timeline->today->format('Y-m-d 11:00:00'))));
 
         return 1;
     }
 
-    private function buffets(\Demo\Support\DemoContext $ctx, int $posId): int
+    private function buffets(DemoContext $ctx, int $posId): int
     {
         if (! $this->tableExists('restaurant_buffet_services') || ! $this->tableExists('restaurant_buffet_entries')) {
             return 0;
         }
         $crees = 0;
-        $caissier = $this->userIdByEmail('carine.moukoko@' . StaffSeeder::DOMAINE) ?? $this->anyUserId();
+        $caissier = $this->userIdByEmail('carine.moukoko@'.StaffSeeder::DOMAINE) ?? $this->anyUserId();
         $adultPrice = $ctx->rng->roundFcfa(12000 * $ctx->priceFactor()) * 100;
         $childPrice = (int) round($adultPrice * 0.5);
 
@@ -674,10 +678,10 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 'child_price' => $childPrice,
                 'status' => $isToday ? 'open' : 'closed',
                 'opened_by' => $caissier,
-                'opened_at' => $svcDate . ' 06:30:00',
+                'opened_at' => $svcDate.' 06:30:00',
                 'closed_by' => $isToday ? null : $caissier,
-                'closed_at' => $isToday ? null : $svcDate . ' 10:30:00',
-            ], $this->timestamps($svcDate . ' 06:30:00')));
+                'closed_at' => $isToday ? null : $svcDate.' 10:30:00',
+            ], $this->timestamps($svcDate.' 06:30:00')));
             $crees++;
 
             $adults = $ctx->rng->int(4, 15);
@@ -691,20 +695,20 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 'payment_method' => $ctx->rng->pick(['cash', 'card', 'mobile_money']),
                 'recorded_by' => $caissier,
                 'notes' => "[demo] Entrées buffet {$m['label']}",
-            ], $this->timestamps($svcDate . ' 08:30:00')));
+            ], $this->timestamps($svcDate.' 08:30:00')));
             $crees++;
         }
 
         return $crees;
     }
 
-    private function cutsWasteAndCounts(\Demo\Support\DemoContext $ctx, array $pantryIds, int $posId): int
+    private function cutsWasteAndCounts(DemoContext $ctx, array $pantryIds, int $posId): int
     {
         if ($pantryIds === []) {
             return 0;
         }
         $crees = 0;
-        $chefId = $this->userIdByEmail('brice.tcheuffa@' . StaffSeeder::DOMAINE) ?? $this->anyUserId();
+        $chefId = $this->userIdByEmail('brice.tcheuffa@'.StaffSeeder::DOMAINE) ?? $this->anyUserId();
         $date = $ctx->timeline->today->subDays(2)->format('Y-m-d 10:00:00');
 
         if ($this->tableExists('restaurant_waste_logs') && $this->findId('restaurant_waste_logs', ['reference' => 'PERTE-DEMO-001']) === null) {
@@ -752,7 +756,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
         return $crees;
     }
 
-    private function banquetsMultiMois(array $r, array $platsParNom, int $posId, \Demo\Support\DemoContext $ctx): int
+    private function banquetsMultiMois(array $r, array $platsParNom, int $posId, DemoContext $ctx): int
     {
         if (! $this->tableExists('restaurant_banquets')) {
             return 0;
@@ -761,8 +765,8 @@ class RestaurantSeeder extends AbstractModuleSeeder
         $crees = 0;
         $spacePool = array_values(array_unique(array_merge($ctx->banquetSpaceIds, $ctx->eventSpaceIds)));
         $fallbackSpaceId = $spacePool[0] ?? $this->espaceId($posId);
-        $chefResto = $this->userIdByEmail('serge.djomo@' . StaffSeeder::DOMAINE) ?? $this->anyUserId();
-        $caissier = $this->userIdByEmail('carine.moukoko@' . StaffSeeder::DOMAINE) ?? $chefResto;
+        $chefResto = $this->userIdByEmail('serge.djomo@'.StaffSeeder::DOMAINE) ?? $this->anyUserId();
+        $caissier = $this->userIdByEmail('carine.moukoko@'.StaffSeeder::DOMAINE) ?? $chefResto;
         $clients = $ctx->customerIds !== [] ? $ctx->customerIds : $this->ids('customers', 'notes = ?', [CustomerSeeder::MARQUEUR]);
 
         // 1. Banquets J+ à venir depuis restaurant.json
@@ -819,7 +823,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
             if ($payeCentimes > 0 && $this->tableExists('restaurant_banquet_payments')) {
                 $this->insert('restaurant_banquet_payments', array_merge([
                     'restaurant_banquet_id' => $banquetId,
-                    'reference' => 'BQT-PAY-' . $bq['reference'],
+                    'reference' => 'BQT-PAY-'.$bq['reference'],
                     'kind' => 'acompte',
                     'amount' => $payeCentimes,
                     'payment_method' => $bq['payment_method'] ?? 'transfer',
@@ -842,7 +846,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 }
                 $nbEvents = max(1, count($spacePool));
                 for ($e = 0; $e < $nbEvents; $e++) {
-                    $ref = 'DEMO-BQ-' . str_pad((string) $seq++, 3, '0', STR_PAD_LEFT);
+                    $ref = 'DEMO-BQ-'.str_pad((string) $seq++, 3, '0', STR_PAD_LEFT);
                     if ($this->findId('restaurant_banquets', ['reference' => $ref]) !== null) {
                         continue;
                     }
@@ -859,9 +863,9 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     $bId = $this->insert('restaurant_banquets', array_merge([
                         'point_of_sale_id' => $posId,
                         'reference' => $ref,
-                        'title' => $events[($mIdx + $e) % count($events)] . ' — ' . $m['label'],
+                        'title' => $events[($mIdx + $e) % count($events)].' — '.$m['label'],
                         'customer_id' => $clients[($mIdx + $e) % max(1, count($clients))] ?? null,
-                        'client_name' => 'Organisation ' . $ref,
+                        'client_name' => 'Organisation '.$ref,
                         'event_date' => $evDate->toDateString(),
                         'start_time' => '18:00',
                         'end_time' => '23:30',
@@ -883,7 +887,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     if ($this->tableExists('restaurant_banquet_payments')) {
                         $this->insert('restaurant_banquet_payments', array_merge([
                             'restaurant_banquet_id' => $bId,
-                            'reference' => 'BQT-PAY-' . $ref,
+                            'reference' => 'BQT-PAY-'.$ref,
                             'kind' => 'solde',
                             'amount' => $total,
                             'payment_method' => 'transfer',
@@ -934,7 +938,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
         return [
             'id' => (int) $row['id'],
             'customer_id' => (int) $row['customer_id'],
-            'customer_name' => trim($row['first_name'] . ' ' . $row['last_name']),
+            'customer_name' => trim($row['first_name'].' '.$row['last_name']),
         ];
     }
 }
