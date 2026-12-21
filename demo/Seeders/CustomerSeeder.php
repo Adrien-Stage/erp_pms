@@ -46,12 +46,12 @@ class CustomerSeeder extends AbstractModuleSeeder
                 continue;
             }
 
-            // Répartition Afrique centrale (~75 %) + international (~25 %)
+            // Répartition Afrique centrale (~75 %, codes ISO 2 lettres) + international (~25 %)
             $country = $rng->chance(0.75)
-                ? $rng->pick(['Cameroun', 'Gabon', 'Congo', 'Tchad', 'Guinée Équatoriale', 'Sénégal', "Côte d'Ivoire"])
+                ? $rng->pick(['CM', 'CM', 'GA', 'CG', 'TD', 'GQ', 'SN', 'CI'])
                 : $this->cycle($p['countries'], $i);
 
-            $city = $country === 'Cameroun'
+            $city = $country === 'CM'
                 ? $rng->pick(['Douala', 'Yaoundé', 'Bafoussam', 'Kribi', 'Garoua', 'Limbé', 'Dschang'])
                 : $this->cycle($p['cities'], $i * 2);
 
