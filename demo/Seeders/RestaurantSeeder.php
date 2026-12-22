@@ -323,7 +323,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     quand: $quand,
                     serveur: $serveur ?? $chefResto,
                     caissier: $caissier,
-                    method: $bookingLink ? 'room_charge' : $rng->pick(['cash', 'mobile_money', 'card']),
+                    method: $bookingLink ? 'room_charge' : $rng->pick(['cash', 'mtn_momo', 'orange_money', 'card']),
                     booking: $bookingLink
                 );
             }
@@ -371,7 +371,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                     quand: $quand,
                     serveur: $serveurs !== [] ? $rng->pick($serveurs) : $chefResto,
                     caissier: $caissier,
-                    method: $isCancelled ? null : ($bookingLink ? 'room_charge' : $rng->pick(['cash', 'mobile_money', 'card'])),
+                    method: $isCancelled ? null : ($bookingLink ? 'room_charge' : $rng->pick(['cash', 'mtn_momo', 'orange_money', 'card'])),
                     booking: $bookingLink
                 );
             }
@@ -692,7 +692,7 @@ class RestaurantSeeder extends AbstractModuleSeeder
                 'adults' => $adults,
                 'children' => $children,
                 'amount' => $adults * $adultPrice + $children * $childPrice,
-                'payment_method' => $ctx->rng->pick(['cash', 'card', 'mobile_money']),
+                'payment_method' => $ctx->rng->pick(['cash', 'mtn_momo', 'orange_money', 'card']),
                 'recorded_by' => $caissier,
                 'notes' => "[demo] Entrées buffet {$m['label']}",
             ], $this->timestamps($svcDate.' 08:30:00')));

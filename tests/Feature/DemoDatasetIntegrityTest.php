@@ -93,11 +93,13 @@ test('les seeders modulaires respectent les correctifs de schéma et le filtrage
     $restaurantSeeder = file_get_contents(base_path('demo/Seeders/RestaurantSeeder.php'));
     expect($restaurantSeeder)->toContain('FROM spaces')
         ->and($restaurantSeeder)->toContain('balance_due + ?')
-        ->and($restaurantSeeder)->not->toContain('restaurant_spaces');
+        ->and($restaurantSeeder)->not->toContain('restaurant_spaces')
+        ->and($restaurantSeeder)->not->toContain('mobile_money');
 
     $shopSeeder = file_get_contents(base_path('demo/Seeders/ShopSeeder.php'));
     expect($shopSeeder)->toContain('balance_due + ?')
-        ->and($shopSeeder)->toContain("'cash', 'mobile_money', 'card'");
+        ->and($shopSeeder)->toContain("'cash', 'mtn_momo', 'orange_money', 'card'")
+        ->and($shopSeeder)->not->toContain('mobile_money');
 
     $techSeeder = file_get_contents(base_path('demo/Seeders/TechniqueSeeder.php'));
     expect($techSeeder)->toContain("'reopened_count' => 0");

@@ -29,5 +29,5 @@
         { "name": "Adaptateur de prise",       "category": "Dépannage",     "price": 4000,  "stock": 20, "reorder_level": 5 },
         { "name": "Kit dentaire voyage",       "category": "Dépannage",     "price": 2000,  "stock": 40, "reorder_level": 10 }
     ],
-    "payment_methods": ["cash", "cash", "mobile_money", "mobile_money", "card", "room_charge"]
+    "payment_methods": ["cash", "cash", "mtn_momo", "orange_money", "card", "room_charge"]
 }
