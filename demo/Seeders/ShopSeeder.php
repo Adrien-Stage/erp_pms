@@ -110,7 +110,7 @@ class ShopSeeder extends AbstractModuleSeeder
         $seq = 1;
 
         // 3 ventes J0 (dont 1 room_charge si séjour en cours)
-        foreach (['cash', 'mobile_money', 'room_charge'] as $idx => $methode) {
+        foreach (['cash', 'mtn_momo', 'room_charge'] as $idx => $methode) {
             $numero = 'DEMO-V' . str_pad((string) $seq++, 4, '0', STR_PAD_LEFT);
             if ($this->findId('shop_orders', ['order_number' => $numero]) !== null) {
                 continue;
@@ -153,7 +153,7 @@ class ShopSeeder extends AbstractModuleSeeder
                     posId: $posId,
                     articles: $articles,
                     idx: $seq,
-                    methode: $rng->pick(['cash', 'mobile_money', 'card']),
+                    methode: $rng->pick(['cash', 'mtn_momo', 'orange_money', 'card']),
                     quand: $quand,
                     operateur: $caissiers !== [] ? $rng->pick($caissiers) : $operateurDefaut,
                     clients: $clients,
